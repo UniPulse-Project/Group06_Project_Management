@@ -26,12 +26,20 @@ over HTTPS using `VITE_API_URL`; the backend allows the frontend origin via `CLI
 
 ## 1. Create the MySQL database
 
-### 1a. Provision (example: Aiven)
+### 1a. Get the Aiven connection details
 
-1. Create a MySQL service.
-2. Copy the connection details: host, port, user, password.
-3. Note the database name. Aiven's default is `defaultdb`; you can create a
-   dedicated database if your user has permission.
+The team already has an Aiven MySQL service.
+
+1. Aiven console → **Services** → your MySQL service → **Overview**.
+2. Copy **Host**, **Port**, **User**, and **Password** (the password is shown
+   once, or can be reset under service settings).
+3. Database name — Aiven creates a default database, usually `defaultdb`:
+   - Preferred: create a dedicated `unipulse` database (Aiven console →
+     **Query**, or via the `mysql` client) and keep `DB_NAME=unipulse`.
+   - Or reuse `defaultdb` and set `DB_NAME=defaultdb`; in that case import the
+     schema without the first two lines (`CREATE DATABASE ...` / `USE ...`).
+4. SSL is required by Aiven — leave `DB_SSL=true`. The app connects with
+   `rejectUnauthorized: false`, so no CA certificate file is needed.
 
 ### 1b. Import the schema
 
