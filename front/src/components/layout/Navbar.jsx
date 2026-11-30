@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { authAPI } from "../../services/api";
+import { authAPI, API_ORIGIN } from "../../services/api";
 
 export default function Navbar() {
   const { user, logout, updateUser } = useAuth();
@@ -86,7 +86,7 @@ export default function Navbar() {
                 <Link to="/profile" className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full border-2 border-orange bg-orange text-white flex items-center justify-center text-base font-bold overflow-hidden">
                     {user.avatar ? (
-                      <img src={`http://localhost:4000${user.avatar}`} alt="" className="w-full h-full object-cover" />
+                      <img src={`${API_ORIGIN}${user.avatar}`} alt="" className="w-full h-full object-cover" />
                     ) : (
                       user.fullName?.charAt(0) || user.username?.charAt(0)
                     )}

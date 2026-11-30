@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import cors from 'cors';
+import env from './config/env.js';
 import { notFound, errorHandler } from './middlewares/errorMiddleware.js';
 import slowQueryLogger from './middlewares/slowQueryLogger.js';
 
@@ -28,7 +29,10 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
-app.use(cors());
+const corsOrigin = env.clientUrl === '*'
+  ? '*'
+  : env.clientUrl.split(',').map((origin) => origin.trim()).filter(Boolean);
+app.use(cors({ origin: corsOrigin }));
 app.use(slowQueryLogger);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

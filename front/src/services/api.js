@@ -1,8 +1,11 @@
 import axios from "axios";
 
-// const API_BASE_URL = "http://localhost:4000/api";
+// Backend API base URL. Set VITE_API_URL in production
+// (e.g. https://unipulse-backend.onrender.com/api). Falls back to local for `npm run dev`.
+export const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:4000/api";
 
-const API_BASE_URL = "http://localhost:4000/api";
+// Origin without the /api suffix — used to build absolute URLs for uploaded files.
+export const API_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, "");
 
 const api = axios.create({
   baseURL: API_BASE_URL,

@@ -1,0 +1,43 @@
+# Render Blueprint for the UniPulse backend.
+# Deploy: Render dashboard -> New + -> Blueprint -> select this repository.
+# Secrets marked `sync: false` / `generateValue: true` must be filled in the
+# Render dashboard after the service is created.
+services:
+  - type: web
+    name: unipulse-backend
+    runtime: node
+    plan: free
+    region: singapore
+    rootDirectory: back
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: unipulse
+      - key: DB_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: BCRYPT_ROUNDS
+        value: "10"
+      - key: CRYPTO_KEY
+        generateValue: true
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false
+      - key: CLIENT_URL
+        sync: false

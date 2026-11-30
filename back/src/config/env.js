@@ -26,6 +26,8 @@ const env = {
   bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS, 10) || 10,
   cryptoKey: process.env.CRYPTO_KEY || 'unipulse_default_crypto_key_32bytes!',
   nodeEnv: process.env.NODE_ENV || 'development',
+  // Comma-separated allow-list of browser origins. '*' (default) allows all.
+  clientUrl: process.env.CLIENT_URL || '*',
 };
 
 export default env;

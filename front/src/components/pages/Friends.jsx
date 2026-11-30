@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { friendsAPI, savedEventsAPI, activityLogsAPI } from "../../services/api";
+import { friendsAPI, savedEventsAPI, activityLogsAPI, API_ORIGIN } from "../../services/api";
 
 const CATEGORIES = [
   { id: "all", label: "All Friends", icon: "users" },
@@ -284,7 +284,7 @@ export default function Friends() {
                     <div className="friends-pending-info">
                       <div className="friends-pending-avatar overflow-hidden">
                         {req.avatar ? (
-                          <img src={`http://localhost:4000${req.avatar}`} alt="" className="w-full h-full object-cover" />
+                          <img src={`${API_ORIGIN}${req.avatar}`} alt="" className="w-full h-full object-cover" />
                         ) : (
                           req.fullName?.charAt(0) || req.username?.charAt(0)
                         )}
@@ -330,7 +330,7 @@ export default function Friends() {
                   <div key={ev.id} className="friend-suggested-card" style={{ cursor: "pointer" }} onClick={() => navigate(`/events/${ev.id}`)}>
                     <div className="friend-card-avatar w-16 h-16 text-2xl overflow-hidden rounded-xl">
                       {ev.image ? (
-                        <img src={`http://localhost:4000${ev.image}`} alt="" className="w-full h-full object-cover" />
+                        <img src={`${API_ORIGIN}${ev.image}`} alt="" className="w-full h-full object-cover" />
                       ) : (
                         ev.title?.charAt(0)
                       )}
@@ -411,7 +411,7 @@ export default function Friends() {
                     <div key={u.id} className="friend-status-card">
                       <div className="friend-card-avatar overflow-hidden">
                         {u.avatar ? (
-                          <img src={`http://localhost:4000${u.avatar}`} alt="" className="w-full h-full object-cover" />
+                          <img src={`${API_ORIGIN}${u.avatar}`} alt="" className="w-full h-full object-cover" />
                         ) : (
                           u.fullName?.charAt(0) || u.username?.charAt(0)
                         )}
@@ -460,7 +460,7 @@ export default function Friends() {
                       <div className="friend-card-top">
                         <div className="friend-card-avatar overflow-hidden">
                           {f.avatar ? (
-                            <img src={`http://localhost:4000${f.avatar}`} alt="" className="w-full h-full object-cover" />
+                            <img src={`${API_ORIGIN}${f.avatar}`} alt="" className="w-full h-full object-cover" />
                           ) : (
                             f.fullName?.charAt(0) || f.username?.charAt(0)
                           )}
@@ -484,7 +484,7 @@ export default function Friends() {
                     <div key={u.id} className="friend-suggested-card">
                       <div className="friend-card-avatar w-12 h-12 text-lg">
                         {u.avatar ? (
-                          <img src={`http://localhost:4000${u.avatar}`} alt="" className="w-full h-full object-cover" />
+                          <img src={`${API_ORIGIN}${u.avatar}`} alt="" className="w-full h-full object-cover" />
                         ) : (
                           u.fullName?.charAt(0) || u.username?.charAt(0)
                         )}

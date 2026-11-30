@@ -3,9 +3,9 @@ import { useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import { achievementsAPI, friendsAPI, usersAPI, uploadAPI, historyAPI } from "../../services/api";
+import { achievementsAPI, friendsAPI, usersAPI, uploadAPI, historyAPI, API_ORIGIN } from "../../services/api";
 
-const API_BASE = "http://localhost:4000";
+const API_BASE = API_ORIGIN;
 
 const INTEREST_OPTIONS = [
   "Music", "Technology", "Sports", "Art", "Networking",
