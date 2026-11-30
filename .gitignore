@@ -1,6 +1,7 @@
 node_modules/
 .env
-back/uploads/
+back/uploads/*
+!back/uploads/.gitkeep
 *.log
 .DS_Store
 dist/

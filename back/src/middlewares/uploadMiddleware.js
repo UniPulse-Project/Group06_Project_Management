@@ -1,13 +1,19 @@
 import multer from "multer";
 import path from "path";
+import { mkdirSync } from "fs";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// The uploads directory is gitignored, so a fresh clone (e.g. a Render deploy)
+// does not contain it. Create it on startup so uploads never fail with ENOENT.
+const uploadDir = path.join(__dirname, "../../uploads");
+mkdirSync(uploadDir, { recursive: true });
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, path.join(__dirname, "../../uploads"));
+    cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
