@@ -120,11 +120,17 @@ The repo root contains `render.yaml`. In the Render dashboard:
 | `JWT_EXPIRES_IN` | no | `7d` |
 | `BCRYPT_ROUNDS` | no | `10` |
 | `CRYPTO_KEY` | yes | Long random string |
-| `EMAIL_USER` | no | For OTP emails |
-| `EMAIL_PASS` | no | For OTP emails |
+| `EMAIL_USER` | no\* | Gmail address for password-reset emails |
+| `EMAIL_PASS` | no\* | Gmail app password (see note) |
 | `CLIENT_URL` | yes | Your Vercel URL(s), comma-separated |
 
 `PORT` is set automatically by Render — do not set it.
+
+\* Email is optional for registration and login (the app uses
+`/api/auth/register`, which does not send mail). It **is** required for the
+password-reset flow (`/api/auth/otp/forgot-password` / `reset-password`).
+The code uses Gmail SMTP, so create a Google **App Password** (requires
+2-Step Verification) and put it in `EMAIL_PASS`.
 
 ### Backend notes / limits
 
@@ -188,6 +194,7 @@ The repo root contains `render.yaml`. In the Render dashboard:
 | `Database connection failed` in Render logs | Check `DB_HOST/PORT/USER/PASSWORD/NAME` and that the DB allows remote connections. |
 | `Access denied for user` | Wrong credentials, or the user lacks privileges on the database. |
 | CORS error in the browser | Add the exact Vercel origin (no trailing slash) to `CLIENT_URL` and redeploy Render. |
+| Password reset fails / OTP never arrives | Set `EMAIL_USER` + `EMAIL_PASS` (Gmail app password) and redeploy Render. |
 | Images 404 after upload | Uploads are ephemeral on Render free tier; re-upload or move to object storage. |
 | Deep link / refresh 404s on Vercel | Confirm `front/vercel.json` is present and the root directory is `front`. |
 | First request is very slow | Render free-tier cold start; upgrade or use a keep-alive ping. |
