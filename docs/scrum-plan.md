@@ -12,7 +12,7 @@ UniPulse is a Campus Event Management Platform that enables students to discover
 |------|---------------|
 | **Product Owner** | Prioritizes backlog, accepts/rejects sprint work, defines release criteria |
 | **Scrum Master** | Facilitates ceremonies, removes blockers, ensures Scrum process is followed |
-| **Developers (2-3)** | Backend, frontend, and full-stack implementation |
+| **Developers** | Backend, frontend, and full-stack implementation |
 | **QA / Tester** | Writes test cases, performs manual and automated testing |
 
 ---
