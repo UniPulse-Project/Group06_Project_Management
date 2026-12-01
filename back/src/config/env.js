@@ -39,7 +39,8 @@ const env = {
   emailPass: process.env.EMAIL_PASS || '',
   bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS, 10) || 10,
   nodeEnv,
-  corsOrigins: (process.env.CORS_ORIGINS || '')
+  // Comma-separated browser origins. CLIENT_URL is the name used by render.yaml; "*" allows all.
+  corsOrigins: (process.env.CORS_ORIGINS || process.env.CLIENT_URL || '')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),

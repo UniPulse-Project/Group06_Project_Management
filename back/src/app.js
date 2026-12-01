@@ -38,7 +38,7 @@ app.disable('x-powered-by');
 app.use(cors({
   origin(origin, callback) {
     if (!origin) return callback(null, true);
-    if (env.corsOrigins.includes(origin)) return callback(null, true);
+    if (env.corsOrigins.includes('*') || env.corsOrigins.includes(origin)) return callback(null, true);
     const isLocalDev = env.nodeEnv !== 'production'
       && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
     return callback(null, isLocalDev);

@@ -17,6 +17,9 @@
   ],
   "author": "",
   "license": "ISC",
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
@@ -25,7 +28,6 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.2.0",
     "mysql2": "^3.14.1",
-    "node": "^26.3.1",
     "node-cron": "^4.5.0",
     "nodemailer": "^10.6.1"
   },
