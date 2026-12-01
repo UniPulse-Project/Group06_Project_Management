@@ -51,22 +51,29 @@ export const login = async ({ email, password }) => {
     throw err;
   }
 
+  if (user.status === 'suspended' || (Number(user.isVerified) === 0 && user.otp)) {
+    const message = user.status === 'suspended' ? 'Your account is suspended.' : 'Please verify your email before signing in.';
+    throw Object.assign(new Error(message), { statusCode: 403 });
+  }
   const token = generateToken({ id: user.id, role: user.role });
+  const profile = await authRepository.findById(user.id);
+  const authUser = profile || user;
 
   logActivity(user.id, 'login', null);
 
   return {
     token,
     user: {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      fullName: user.fullName,
-      role: user.role,
-      avatar: user.avatar,
-      bio: user.bio,
-      xp: user.xp,
-      level: user.level,
+      id: authUser.id,
+      username: authUser.username,
+      email: authUser.email,
+      fullName: authUser.fullName,
+      role: authUser.role,
+      avatar: authUser.avatar,
+      bio: authUser.bio,
+      xp: authUser.xp,
+      level: authUser.level,
+      adminRoles: authUser.adminRoles || [],
     },
   };
 };
@@ -89,6 +96,9 @@ export const switchRole = async (userId) => {
     throw err;
   }
 
+  if (!['student', 'organizer'].includes(user.role) || user.adminRoles?.length) {
+    throw Object.assign(new Error('Admin accounts cannot switch to a participant role.'), { statusCode: 403 });
+  }
   const newRole = user.role === 'student' ? 'organizer' : 'student';
   await authRepository.updateRole(userId, newRole);
 

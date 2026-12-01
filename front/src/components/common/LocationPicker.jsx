@@ -1,5 +1,5 @@
-import { useState, useCallback } from "react";
-import { MapContainer, TileLayer, Marker, useMapEvents } from "react-leaflet";
+import { useCallback, useEffect } from "react";
+import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -19,6 +19,14 @@ function ClickHandler({ onMapClick }) {
   return null;
 }
 
+function Recenter({ lat, lng }) {
+  const map = useMap();
+  useEffect(() => {
+    if (lat != null && lng != null) map.setView([lat, lng], map.getZoom());
+  }, [map, lat, lng]);
+  return null;
+}
+
 export default function LocationPicker({ value, onChange }) {
   const parseCoords = (str) => {
     if (!str) return null;
@@ -32,12 +40,11 @@ export default function LocationPicker({ value, onChange }) {
   };
 
   const center = parseCoords(value) || { lat: 14.5995, lng: 120.9842 };
-  const [position, setPosition] = useState(parseCoords(value));
+  const position = parseCoords(value);
 
   const handleMapClick = useCallback(
     ({ lat, lng }) => {
       const str = `${lat.toFixed(6)},${lng.toFixed(6)}`;
-      setPosition({ lat, lng });
       onChange(str);
     },
     [onChange]
@@ -55,6 +62,7 @@ export default function LocationPicker({ value, onChange }) {
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
         <ClickHandler onMapClick={handleMapClick} />
+        <Recenter lat={position?.lat} lng={position?.lng} />
         {position && <Marker position={[position.lat, position.lng]} />}
       </MapContainer>
       <p className="mt-1 text-xs text-gray-400">

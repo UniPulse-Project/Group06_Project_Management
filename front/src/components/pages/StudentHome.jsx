@@ -1,10 +1,12 @@
+import { eventCardProps } from '../../utils/eventFlow';
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { eventsAPI, historyAPI, achievementsAPI, usersAPI } from "../../services/api";
 import { SkeletonCard, SkeletonLine, SkeletonBlock } from "../common/Skeleton";
 
 export default function StudentHome() {
+  const navigate = useNavigate();
   const { user } = useAuth();
   const [upcoming, setUpcoming] = useState([]);
   const [featured, setFeatured] = useState([]);
@@ -37,6 +39,7 @@ export default function StudentHome() {
         setUserLevel(profileRes.value.data.level || 1);
       }
     } catch {
+      // Keep initial values if a dashboard response cannot be processed.
     } finally {
       setLoading(false);
     }
@@ -93,7 +96,7 @@ export default function StudentHome() {
           <span className="sh-stat-num">{userLevel}</span>
           <span className="sh-stat-label">Level</span>
         </div>
-        <Link to="/history" className="sh-stat-card" style={{ flex: 1 }}>
+        <Link to="/upcoming" className="sh-stat-card" style={{ flex: 1 }}>
           <span className="sh-stat-icon" style={{ background: "rgba(34,197,94,0.12)" }}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
               <path d="M9 12L11 14L15 10M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="#22c55e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -117,7 +120,7 @@ export default function StudentHome() {
         ) : (
           <div className="sh-upcoming-list">
             {upcoming.map((ev) => (
-              <Link key={ev.id} to={`/events/${ev.eventId || ev.id}`} className="sh-upcoming-card">
+              <div key={ev.id} className="sh-upcoming-card interactive-event" {...eventCardProps(navigate, ev.eventId || ev.id, ev.title)}>
                 <div className="sh-upcoming-body">
                   <div className="sh-upcoming-cat" style={{
                     background: "#FFDBCC",
@@ -140,7 +143,7 @@ export default function StudentHome() {
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                   <path d="M7 4L13 10L7 16" stroke="#FF7A00" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
-              </Link>
+              </div>
             ))}
           </div>
         )}

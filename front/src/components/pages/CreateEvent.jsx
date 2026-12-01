@@ -1,3 +1,4 @@
+import { toLocalDateTime } from "../../utils/demo";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { eventsAPI } from "../../services/api";
@@ -35,7 +36,7 @@ export default function CreateEvent() {
       .then((res) => {
         const ev = res.data;
         const localDate = ev.date
-          ? new Date(ev.date).toISOString().slice(0, 16)
+          ? toLocalDateTime(ev.date)
           : "";
         setForm({
           title: ev.title === "Untitled Draft" ? "" : ev.title || "",

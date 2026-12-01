@@ -26,7 +26,11 @@ router.get(
   authenticate,
   (req, res, next) => {
     const allowed = ['superadmin', 'coordinator', 'organizer'];
-    if (!req.user || !allowed.includes(req.user.role)) {
+    const hasCustomUserAccess = req.user?.adminRoles?.some((role) => {
+      const perms = role.permissions?.users;
+      return perms && ['view', 'manage', 'update', 'delete', 'create'].some((action) => perms.includes(action));
+    });
+    if (!req.user || (!allowed.includes(req.user.role) && !hasCustomUserAccess)) {
       return res.status(403).json({ success: false, message: 'Forbidden.' });
     }
     next();

@@ -1,5 +1,6 @@
 import * as otpRepository from './otp.repository.js';
 import nodemailer from 'nodemailer';
+import crypto from 'crypto';
 import { hashPassword } from '../../utils/password.js';
 import { generateToken } from '../../utils/jwt.js';
 import env from '../../config/env.js';
@@ -12,8 +13,21 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-const generateOtp = () => {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+const generateOtp = () => crypto.randomInt(100000, 1000000).toString();
+
+const hashOtp = (otp, purpose) => {
+  return crypto
+    .createHmac('sha256', env.jwt.secret)
+    .update(`${purpose}:${otp}`)
+    .digest('hex')
+    .slice(0, 6);
+};
+
+const otpMatches = (stored, supplied, purpose) => {
+  if (!stored || !supplied) return false;
+  const expected = Buffer.from(String(stored));
+  const actual = Buffer.from(hashOtp(String(supplied), purpose));
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
 };
 
 const sendOtpEmail = async (email, otp, purpose) => {
@@ -50,7 +64,7 @@ export const register = async ({ username, email, password, fullName }) => {
 
   const otp = generateOtp();
   const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
-  await otpRepository.updateOtp(email, otp, otpExpiresAt);
+  await otpRepository.updateOtp(email, hashOtp(otp, 'register'), otpExpiresAt);
 
   await sendOtpEmail(email, otp, 'register');
 
@@ -71,13 +85,13 @@ export const verifyOtp = async ({ email, otp }) => {
     throw err;
   }
 
-  if (user.otp !== otp) {
+  if (!otpMatches(user.otp, otp, 'register')) {
     const err = new Error('Invalid OTP');
     err.statusCode = 400;
     throw err;
   }
 
-  if (new Date() > new Date(user.otpExpiresAt)) {
+  if (!user.otpExpiresAt || new Date() > new Date(user.otpExpiresAt)) {
     const err = new Error('OTP expired. Please request a new one.');
     err.statusCode = 400;
     throw err;
@@ -115,7 +129,7 @@ export const resendOtp = async ({ email }) => {
 
   const otp = generateOtp();
   const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
-  await otpRepository.updateOtp(email, otp, otpExpiresAt);
+  await otpRepository.updateOtp(email, hashOtp(otp, 'register'), otpExpiresAt);
 
   await sendOtpEmail(email, otp, 'register');
 
@@ -132,7 +146,7 @@ export const forgotPassword = async ({ email }) => {
 
   const otp = generateOtp();
   const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
-  await otpRepository.updateOtp(email, otp, otpExpiresAt);
+  await otpRepository.updateOtp(email, hashOtp(otp, 'reset'), otpExpiresAt);
 
   await sendOtpEmail(email, otp, 'reset');
 
@@ -147,13 +161,13 @@ export const resetPassword = async ({ email, otp, password }) => {
     throw err;
   }
 
-  if (user.otp !== otp) {
+  if (!otpMatches(user.otp, otp, 'reset')) {
     const err = new Error('Invalid OTP');
     err.statusCode = 400;
     throw err;
   }
 
-  if (new Date() > new Date(user.otpExpiresAt)) {
+  if (!user.otpExpiresAt || new Date() > new Date(user.otpExpiresAt)) {
     const err = new Error('OTP expired. Please request a new one.');
     err.statusCode = 400;
     throw err;

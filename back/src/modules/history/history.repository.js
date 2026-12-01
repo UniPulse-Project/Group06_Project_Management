@@ -1,3 +1,4 @@
+import env from '../../config/env.js';
 import pool from '../../config/database.js';
 
 export const findUpcomingByUser = async (userId) => {
@@ -7,9 +8,9 @@ export const findUpcomingByUser = async (userId) => {
             (SELECT COUNT(*) FROM registrations WHERE eventId = e.id) as registeredCount
      FROM registrations r
      JOIN events e ON r.eventId = e.id
-     WHERE r.userId = ? AND e.date > NOW() AND e.status = 'approved'
+     WHERE r.userId = ? AND e.date >= ? AND e.status = 'approved' AND r.status = 'Registered'
      ORDER BY e.date ASC`,
-    [userId]
+    [userId, new Date(Date.now() - env.checkin.closesHoursAfter * 3600000)]
   );
   return rows;
 };
@@ -62,8 +63,8 @@ export const expireUserUpcomingEvents = async (userId) => {
     `SELECT ue.id, ue.userId, ue.eventId, ue.registrationId
      FROM upcoming_events ue
      JOIN events e ON ue.eventId = e.id
-     WHERE ue.userId = ? AND e.date <= NOW()`,
-    [userId]
+     WHERE ue.userId = ? AND e.status = 'approved' AND e.date < ?`,
+    [userId, new Date(Date.now() - env.checkin.closesHoursAfter * 3600000)]
   );
 
   if (expiredUpcoming.length === 0) return [];

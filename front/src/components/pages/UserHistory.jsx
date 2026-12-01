@@ -1,6 +1,7 @@
+import { eventCardProps } from '../../utils/eventFlow';
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { attendanceAPI } from "../../services/api";
+import { Link, useNavigate } from "react-router-dom";
+import { attendanceAPI, assetUrl } from "../../services/api";
 
 const STATUS_STYLES = {
   Registered: { bg: "#FFF3E0", color: "#E65100", label: "Registered" },
@@ -9,6 +10,7 @@ const STATUS_STYLES = {
 };
 
 export default function UserHistory() {
+  const navigate = useNavigate();
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("all");
@@ -109,14 +111,14 @@ export default function UserHistory() {
               return (
                 <div
                   key={ev.id}
-                  className="hpl-card"
+                  className="hpl-card interactive-event" {...eventCardProps(navigate, ev.eventId, ev.title)}
                   style={{
                     opacity: ev.status === "Missing" ? 0.6 : 1,
                   }}
                 >
                   <div className="hpl-card-img">
                     {ev.image ? (
-                      <img src={ev.image} alt={ev.title} />
+                      <img src={assetUrl(ev.image)} alt={ev.title} />
                     ) : (
                       <div className="hpl-card-img-placeholder" />
                     )}

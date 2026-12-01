@@ -1,38 +1,50 @@
 import pool from '../../config/database.js';
 import logger from '../../config/logger.js';
 
-// Tables that cannot be dropped or truncated as a safety guard
-const PROTECTED_TABLES = ['users', 'backups', 'query_logs'];
+const READ_ONLY_KEYWORDS = ['select', 'show', 'describe', 'desc', 'explain'];
+const BLOCKED_FUNCTIONS = /\b(INTO\s+(OUTFILE|DUMPFILE)|LOAD_FILE|SLEEP|BENCHMARK|GET_LOCK|RELEASE_LOCK)\b/i;
 
-// Very basic dangerous pattern check — just prevents accidental DROP DATABASE
-const BLOCKED_PATTERNS = [
-  /DROP\s+DATABASE/i,
-  /DROP\s+SCHEMA/i,
-];
-
-export const execute = async (queryText, adminId) => {
-  // Block truly destructive patterns
-  for (const pattern of BLOCKED_PATTERNS) {
-    if (pattern.test(queryText)) {
-      const err = new Error('This query type is blocked for safety. Contact the system owner.');
-      err.statusCode = 403;
-      throw err;
-    }
+export const validateReadOnlyQuery = (queryText) => {
+  const trimmed = String(queryText || '').trim();
+  if (!trimmed) {
+    const err = new Error('Query is required.');
+    err.statusCode = 400;
+    throw err;
   }
 
-  // Warn if trying to DROP a protected table
-  const dropProtected = PROTECTED_TABLES.some(
-    (t) => new RegExp(`DROP\\s+TABLE.*\\b${t}\\b`, 'i').test(queryText)
-  );
-  if (dropProtected) {
-    const err = new Error(`Cannot DROP a protected table (${PROTECTED_TABLES.join(', ')}).`);
+  const withoutTrailingSemicolon = trimmed.replace(/;+\s*$/, '');
+  if (withoutTrailingSemicolon.includes(';')) {
+    const err = new Error('Only one read-only statement can be executed at a time.');
+    err.statusCode = 403;
+    throw err;
+  }
+  if (/--|\/\*|#/.test(withoutTrailingSemicolon)) {
+    const err = new Error('SQL comments are not allowed in the query console.');
     err.statusCode = 403;
     throw err;
   }
 
+  const firstWord = withoutTrailingSemicolon.split(/\s+/)[0].toLowerCase();
+  if (!READ_ONLY_KEYWORDS.includes(firstWord)) {
+    const err = new Error('The query console only allows read-only SELECT, SHOW, DESCRIBE and EXPLAIN statements.');
+    err.statusCode = 403;
+    throw err;
+  }
+  if (BLOCKED_FUNCTIONS.test(withoutTrailingSemicolon)) {
+    const err = new Error('This query uses a function that is blocked for safety.');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  return withoutTrailingSemicolon;
+};
+
+export const execute = async (queryText, adminId) => {
+  const safeQuery = validateReadOnlyQuery(queryText);
+
   let rows, fields, affected, status, errorMsg;
   try {
-    const [result, fieldsMeta] = await pool.query(queryText);
+    const [result, fieldsMeta] = await pool.query(safeQuery);
     // SELECT / SHOW returns an array of row objects
     if (Array.isArray(result)) {
       rows = result;
@@ -49,14 +61,14 @@ export const execute = async (queryText, adminId) => {
     status = 'error';
     errorMsg = err.message;
     // Log the failed query
-    await logQuery(adminId, queryText, null, 'error', errorMsg).catch(() => {});
+    await logQuery(adminId, safeQuery, null, 'error', errorMsg).catch(() => {});
     const wrapped = new Error(err.message);
     wrapped.statusCode = 400;
     throw wrapped;
   }
 
   // Log the successful query
-  await logQuery(adminId, queryText, affected, 'success', null).catch(() => {});
+  await logQuery(adminId, safeQuery, affected, 'success', null).catch(() => {});
 
   return { rows, fields, affected, status };
 };

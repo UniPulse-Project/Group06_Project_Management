@@ -1,3 +1,4 @@
+import { toLocalDateTime } from "../../utils/demo";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { eventsAPI } from "../../services/api";
@@ -38,7 +39,7 @@ export default function EditEvent() {
       setForm({
         title: ev.title || "",
         description: ev.description || "",
-        date: ev.date ? ev.date.slice(0, 16) : "",
+        date: toLocalDateTime(ev.date),
         location: ev.location || "",
         category: ev.category || "",
         maxParticipants: ev.maxParticipants ?? "",

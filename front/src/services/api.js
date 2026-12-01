@@ -1,11 +1,12 @@
 import axios from "axios";
+import { resolveApiUrl, resolveAssetUrl } from './urls';
 
-// const API_BASE_URL = "http://localhost:4000/api";
-
-const API_BASE_URL = "http://localhost:4000/api";
+const API_BASE_URL = resolveApiUrl(import.meta.env.VITE_API_URL);
+export const assetUrl = (path) => resolveAssetUrl(path, API_BASE_URL, import.meta.env.VITE_ASSET_URL || '');
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 20000,
 });
 
 api.interceptors.request.use((config) => {
@@ -22,6 +23,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
+      window.dispatchEvent(new Event('auth:expired'));
     }
     return Promise.reject(error);
   }
@@ -63,6 +65,10 @@ export const eventsAPI = {
 };
 
 export const registrationsAPI = {
+  getByEvent: (eventId) => api.get(`/registrations/event/${eventId}`).then(r => r.data),
+  getAttendeeProfile: (eventId, userId) => api.get(`/registrations/event/${eventId}/attendees/${userId}`).then(r => r.data),
+  getCheckinCode: (eventId) => api.get(`/registrations/event/${eventId}/checkin-code`).then(r => r.data),
+  emailCheckinCode: (eventId) => api.post(`/registrations/event/${eventId}/email-code`, {}, { timeout: 120000 }).then(r => r.data),
   register: (eventId) => api.post("/registrations", { eventId }).then((r) => r.data),
   check: (eventId) => api.get(`/registrations/check/${eventId}`).then((r) => r.data),
   getMy: () => api.get("/registrations/my").then((r) => r.data),
@@ -145,7 +151,7 @@ export const queryConsoleAPI = {
 };
 
 export const attendanceAPI = {
-  checkIn: (eventId) => api.post('/attendance/checkin', { eventId }).then((r) => r.data),
+  checkIn: (eventId, code) => api.post('/attendance/checkin', { eventId, code }).then((r) => r.data),
   checkInByCode: (code) => api.post('/attendance/checkin-by-code', { code }).then((r) => r.data),
   getMyHistory: () => api.get('/attendance/my-history').then((r) => r.data),
 };

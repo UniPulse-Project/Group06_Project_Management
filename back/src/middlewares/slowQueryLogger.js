@@ -25,7 +25,7 @@ export default function slowQueryLogger(req, res, next) {
     // Only log requests that took longer than 1 second
     if (duration > 1000) {
       const method = req.method;
-      const url = req.originalUrl || req.url;
+      const url = (req.originalUrl || req.url || '').split('?')[0];
       console.warn(
         `[SLOW] ${method} ${url} took ${(duration / 1000).toFixed(1)}s`
       );

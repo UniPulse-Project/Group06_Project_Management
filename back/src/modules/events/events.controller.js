@@ -1,6 +1,14 @@
 import * as eventsService from './events.service.js';
 import { success, created, error } from '../../utils/response.js';
 
+export const publishEvent = async (req, res) => {
+  try {
+    return success(res, await eventsService.publishEvent(req.params.id, req.user), 'Event submitted for approval');
+  } catch (err) {
+    return error(res, err.message, err.statusCode || 500);
+  }
+};
+
 export const getAllEvents = async (req, res, next) => {
   try {
     const result = await eventsService.getAllEvents(req.query, req.user);

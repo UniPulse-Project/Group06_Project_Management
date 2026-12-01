@@ -1,5 +1,6 @@
+import { eventCardProps } from '../../utils/eventFlow';
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { adminAPI } from "../../services/api";
 
 const StatCard = ({ label, value, sub, color }) => (
@@ -25,6 +26,7 @@ const statusBg = (s) => ({
 const roleBadge = { admin: "#FF7A00", organizer: "#2EC4B6", student: "#8A7A72" };
 
 export default function AdminDashboard() {
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -92,7 +94,7 @@ export default function AdminDashboard() {
           {d.recentEvents.length === 0
             ? <div style={{ color: "#8A7A72", fontSize: 14, textAlign: "center", padding: 20 }}>No events yet</div>
             : d.recentEvents.map((ev) => (
-              <div key={ev.id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid #f0f0f0" }}>
+              <div key={ev.id} className="interactive-event" {...eventCardProps(navigate, ev.id, ev.title)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid #f0f0f0" }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: 14, color: "#333", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{ev.title}</div>
                   <div style={{ fontSize: 12, color: "#8A7A72" }}>{ev.organizerName}</div>

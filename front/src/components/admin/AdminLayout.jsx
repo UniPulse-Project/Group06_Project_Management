@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import { assetUrl } from "../../services/api";
 
 // ── Role display helpers ────────────────────────────────────────────────────
 const ROLE_LABELS = {
@@ -114,9 +115,12 @@ const ALL_NAV_ITEMS = [
 
 // Map nav items to RBAC modules for custom role checking
 const NAV_TO_MODULE = {
+  "/admin/dashboard": "reports",
   "/admin/users": "users",
   "/admin/events": "events",
   "/admin/verification": "events",
+  "/admin/query-console": "system",
+  "/admin/settings": "system",
 };
 
 const hasAdminAccess = (user) =>
@@ -146,7 +150,7 @@ export default function AdminLayout() {
   const sidebarRef = useRef(null);
   const overlayRef = useRef(null);
 
-  const role = user?.role || "superadmin";
+  const role = user?.role || "";
   const roleLabel = hasAdminAccess(user) && !ROLE_LABELS[role]
     ? user.adminRoles?.map((r) => r.name).join(", ")
     : (ROLE_LABELS[role] || "Admin");
@@ -248,7 +252,7 @@ export default function AdminLayout() {
           <div className="org-sidebar-user">
             <div className="org-sidebar-avatar">
               {user?.avatar
-                ? <img src={user.avatar} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
+                ? <img src={assetUrl(user.avatar)} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
                 : (user?.fullName?.charAt(0) || "A")}
             </div>
             <div className="org-sidebar-user-info">
@@ -302,7 +306,7 @@ export default function AdminLayout() {
             <div className="org-topbar-user">
               <div className="org-topbar-avatar">
                 {user?.avatar
-                  ? <img src={user.avatar} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
+                  ? <img src={assetUrl(user.avatar)} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
                   : (user?.fullName?.charAt(0) || "A")}
               </div>
               <div style={{ display: "flex", flexDirection: "column" }}>

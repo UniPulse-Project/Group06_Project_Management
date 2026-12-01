@@ -3,23 +3,21 @@
 --   mysql -h <host> -P <port> -u <user> -p unipulse < migrations/001_admin_module.sql
 -- Safe to run on an existing populated database — only adds columns/tables, does not drop data.
 
-USE unipulse_db;
-
--- 1. Add 'admin' role and an account status (for suspend/activate) to users
+-- 1. Expand roles and add an account status (for suspend/activate) to users
 ALTER TABLE users
-  MODIFY COLUMN role ENUM('student', 'organizer', 'admin') NOT NULL DEFAULT 'student';
+  MODIFY COLUMN role ENUM('student', 'organizer', 'admin', 'superadmin', 'developer', 'coordinator') NOT NULL DEFAULT 'student';
 
 ALTER TABLE users
-  ADD COLUMN IF NOT EXISTS status ENUM('active', 'suspended') NOT NULL DEFAULT 'active' AFTER role;
+  ADD COLUMN status ENUM('active', 'suspended') NOT NULL DEFAULT 'active' AFTER role;
 
 -- 2. Event verification: allow 'rejected' status + track who verified it and why
 ALTER TABLE events
-  MODIFY COLUMN status ENUM('pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending';
+  MODIFY COLUMN status ENUM('draft', 'pending', 'approved', 'rejected') NOT NULL DEFAULT 'pending';
 
 ALTER TABLE events
-  ADD COLUMN IF NOT EXISTS rejectionReason VARCHAR(500) DEFAULT NULL AFTER status,
-  ADD COLUMN IF NOT EXISTS verifiedBy INT DEFAULT NULL AFTER organizerId,
-  ADD COLUMN IF NOT EXISTS verifiedAt TIMESTAMP NULL DEFAULT NULL AFTER verifiedBy,
+  ADD COLUMN rejectionReason VARCHAR(500) DEFAULT NULL AFTER status,
+  ADD COLUMN verifiedBy INT DEFAULT NULL AFTER organizerId,
+  ADD COLUMN verifiedAt TIMESTAMP NULL DEFAULT NULL AFTER verifiedBy,
   ADD CONSTRAINT fk_events_verifiedBy FOREIGN KEY (verifiedBy) REFERENCES users(id) ON DELETE SET NULL;
 
 -- 3. Backup history (tracks both manual and scheduled backups)

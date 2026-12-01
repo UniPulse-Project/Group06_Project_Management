@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
@@ -6,6 +7,18 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 dotenv.config({ path: join(__dirname, '../../.env') });
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+
+const readSecret = (name) => {
+  const value = process.env[name];
+  if (value && value.trim()) return value.trim();
+  if (nodeEnv === 'production') {
+    throw new Error(`${name} must be configured in production.`);
+  }
+  console.warn(`[config] ${name} is not set; using an ephemeral development value.`);
+  return crypto.randomBytes(48).toString('hex');
+};
 
 const env = {
   port: parseInt(process.env.PORT, 10) || 4000,
@@ -16,16 +29,24 @@ const env = {
     password: process.env.DB_PASSWORD || '',
     name: process.env.DB_NAME || 'unipulse',
     ssl: process.env.DB_SSL !== 'false',
+    sslRejectUnauthorized: process.env.DB_SSL_REJECT_UNAUTHORIZED !== 'false',
   },
   jwt: {
-    secret: process.env.JWT_SECRET || 'unipulse_jwt_secret_key_2024',
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    secret: readSecret('JWT_SECRET'),
+    expiresIn: process.env.JWT_EXPIRES_IN || '1d',
   },
   emailUser: process.env.EMAIL_USER || '',
   emailPass: process.env.EMAIL_PASS || '',
   bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS, 10) || 10,
-  cryptoKey: process.env.CRYPTO_KEY || 'unipulse_default_crypto_key_32bytes!',
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
+  corsOrigins: (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+  checkin: {
+    opensHoursBefore: parseInt(process.env.CHECKIN_OPENS_HOURS_BEFORE, 10) || 168,
+    closesHoursAfter: parseInt(process.env.CHECKIN_CLOSES_HOURS_AFTER, 10) || 48,
+  },
 };
 
 export default env;

@@ -1,6 +1,10 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { eventsAPI } from "../../services/api";
+import useOrganizerEvents from '../../utils/useOrganizerEvents';
+import { eventCardProps } from '../../utils/eventFlow';
+import AttendanceModal from '../common/AttendanceModal';
+import { removeEvent } from "../../utils/demo";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { eventsAPI, assetUrl } from "../../services/api";
 import { useToast } from "../../context/ToastContext";
 import ConfirmModal from "../common/ConfirmModal";
 
@@ -25,35 +29,24 @@ const categoryColors = {
 };
 
 export default function MyEvents() {
+  const navigate = useNavigate();
+  const [attendanceEvent, setAttendanceEvent] = useState(null);
   const { showToast } = useToast();
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { events, setEvents, loading, error } = useOrganizerEvents();
   const [filter, setFilter] = useState("");
   const [search, setSearch] = useState("");
-  const [deleting, setDeleting] = useState(null);
+  const [, setDeleting] = useState(null);
   const [publishing, setPublishing] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
-  useEffect(() => {
-    fetchMyEvents();
-  }, []);
+
 
   const isExpired = (dateStr) => {
     if (!dateStr) return false;
     return new Date(dateStr) < new Date();
   };
 
-  const fetchMyEvents = async () => {
-    try {
-      const res = await eventsAPI.getMy();
-      const myEvents = res.data || [];
-      setEvents(myEvents);
-    } catch {
-      setEvents([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+
 
   const filtered = events.filter((e) => {
     if (!filter) return true;
@@ -69,13 +62,12 @@ export default function MyEvents() {
   const approvedCount = events.filter(
     (e) => (e.status === "approved" || e.status === "active") && !isExpired(e.date)
   ).length;
-  const rejectedCount = events.filter((e) => e.status === "rejected" || e.status === "cancelled").length;
 
   const handleDelete = async (id) => {
     setDeleting(id);
     try {
       await eventsAPI.delete(id);
-      setEvents((prev) => prev.filter((e) => e.id !== id || e._id !== id));
+      setEvents((prev) => removeEvent(prev, id));
       showToast("success", "Event deleted.");
     } catch {
       showToast("error", "Failed to delete event.");
@@ -93,8 +85,8 @@ export default function MyEvents() {
         prev.map((e) => (e.id === id || e._id === id ? { ...e, status: "pending" } : e))
       );
       showToast("success", "Event sent for approval!");
-    } catch {
-      showToast("error", "Failed to publish event.");
+    } catch (err) {
+      showToast("error", err.response?.data?.message || "Failed to publish event.");
     } finally {
       setPublishing(null);
     }
@@ -142,6 +134,7 @@ export default function MyEvents() {
 
   return (
     <div className="org-my-events">
+      {error && <p role="status" className="flow-error">{error}</p>}
       <div className="org-dashboard-header">
         <div>
           <h1 className="org-dashboard-title">My Events</h1>
@@ -250,10 +243,10 @@ export default function MyEvents() {
         ) : (
           <div className="org-myevents-grid">
             {filtered.map((ev) => (
-              <div key={ev.id || ev._id} className="org-myevents-card">
+              <div key={ev.id || ev._id} className="org-myevents-card interactive-event" {...eventCardProps(navigate, ev.id || ev._id, ev.title)}>
                 <div className="org-myevents-card-image">
                   {ev.image ? (
-                    <img src={ev.image} alt={ev.title} />
+                    <img src={assetUrl(ev.image)} alt={ev.title} />
                   ) : (
                     <div
                       className="org-myevents-card-placeholder"
@@ -360,11 +353,12 @@ export default function MyEvents() {
                           strokeLinecap="round"
                         />
                       </svg>
-                      <span>{ev.maxParticipants} participants max</span>
+                      <span>{ev.registeredCount || 0} / {ev.maxParticipants} registered - {ev.attendedCount || 0} attended</span>
                     </div>
                   )}
 
                   <div className="org-myevents-card-actions">
+                    <button className="btn btn-outlined btn-small" onClick={() => setAttendanceEvent(ev)}>Attendance</button>
                     <Link
                       to={`/events/${ev.id || ev._id}`}
                       className="org-action-btn"
@@ -416,6 +410,7 @@ export default function MyEvents() {
           </div>
         )}
       </div>
+      {attendanceEvent && <AttendanceModal key={attendanceEvent.id} event={attendanceEvent} onClose={() => setAttendanceEvent(null)} />}
       <ConfirmModal
         open={!!deleteTarget}
         title="Delete Event"

@@ -54,7 +54,10 @@ export const getAllUsers = async (query) => {
 
 // ---- Admin-only operations below ----
 
-export const createUserByAdmin = async ({ username, email, password, fullName, role, adminRoleIds }) => {
+export const createUserByAdmin = async ({ username, email, password, fullName, role, adminRoleIds }, actingUser) => {
+  if (actingUser?.role !== 'superadmin' && (ADMIN_ROLES.includes(role) || adminRoleIds?.length)) {
+    throw Object.assign(new Error('Only superadmins may create admin accounts'), { statusCode: 403 });
+  }
   if (!username || !email || !password || !fullName) {
     const err = new Error('username, email, password and fullName are required');
     err.statusCode = 400;
@@ -113,6 +116,9 @@ export const updateUserRole = async (id, role, actingUser) => {
     const err = new Error('User not found');
     err.statusCode = 404;
     throw err;
+  }
+  if (actingUser?.role !== 'superadmin' && (ADMIN_ROLES.includes(user.role) || ADMIN_ROLES.includes(role))) {
+    throw Object.assign(new Error('Only superadmins may change admin roles'), { statusCode: 403 });
   }
   if (ADMIN_ROLES.includes(user.role) && !ADMIN_ROLES.includes(role) && Number(actingUser.id) === Number(id)) {
     const err = new Error('You cannot remove your own admin role');

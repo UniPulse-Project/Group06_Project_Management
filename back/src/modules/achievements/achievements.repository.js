@@ -42,6 +42,10 @@ export const create = async (data) => {
 
 export const update = async (id, data) => {
   const keys = Object.keys(data);
+  const allowed = ['name', 'description', 'icon', 'criteria'];
+  if (!keys.length || keys.some((key) => !allowed.includes(key))) {
+    throw Object.assign(new Error('Invalid achievement fields'), { statusCode: 400 });
+  }
   const values = Object.values(data);
   const setClause = keys.map((key) => `${key} = ?`).join(', ');
   await pool.query(`UPDATE achievements SET ${setClause} WHERE id = ?`, [...values, id]);

@@ -3,11 +3,14 @@ import { success, error } from '../../utils/response.js';
 
 export const checkIn = async (req, res, next) => {
   try {
-    const { eventId } = req.body;
+    const { eventId, code } = req.body;
     if (!eventId) {
       return error(res, 'eventId is required', 400);
     }
-    const result = await attendanceService.checkIn(req.user.id, eventId);
+    if (!code || !/^\d{6}$/.test(String(code))) {
+      return error(res, 'A valid 6-digit check-in code is required', 400);
+    }
+    const result = await attendanceService.checkIn(req.user.id, eventId, String(code));
     return success(res, result, 'Check-in successful');
   } catch (err) {
     return error(res, err.message, err.statusCode || 400);

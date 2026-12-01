@@ -1,32 +1,24 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { eventsAPI } from "../../services/api";
+import useOrganizerEvents from '../../utils/useOrganizerEvents';
+import { eventCardProps } from '../../utils/eventFlow';
+import AttendanceModal from '../common/AttendanceModal';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 export default function OrganizerDashboard() {
+  const navigate = useNavigate();
+  const [attendanceEvent, setAttendanceEvent] = useState(null);
   const { user } = useAuth();
-  const [events, setEvents] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { events, loading, error } = useOrganizerEvents();
 
-  useEffect(() => {
-    fetchData();
-  }, []);
 
-  const fetchData = async () => {
-    try {
-      const res = await eventsAPI.getMy();
-      setEvents(res.data || []);
-    } catch {
-      setEvents([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+
+
 
   const totalEvents = events.length;
   const pendingEvents = events.filter(e => e.status === "pending").length;
   const approvedEvents = events.filter(e => e.status === "approved" || e.status === "active").length;
-  const registrationsCount = events.reduce((sum, e) => sum + (e.registeredCount || 0), 0);
+  const registrationsCount = events.reduce((sum, e) => sum + Number(e.registeredCount || 0), 0);
 
   const stats = [
     { label: "Total Events", value: totalEvents, icon: "calendar", color: "#FF7A00", bg: "rgba(255,122,0,0.1)" },
@@ -76,6 +68,8 @@ export default function OrganizerDashboard() {
 
   return (
     <div className="org-dashboard">
+      {error && <p role="status" className="flow-error">{error}</p>}
+      {attendanceEvent && <AttendanceModal key={attendanceEvent.id} event={attendanceEvent} onClose={() => setAttendanceEvent(null)} />}
       <div className="org-dashboard-header">
         <div>
           <h1 className="org-dashboard-title">Dashboard</h1>
@@ -130,22 +124,24 @@ export default function OrganizerDashboard() {
                   <th>Event Name</th>
                   <th>Date</th>
                   <th>Status</th>
+                  <th>Attendance</th>
                   <th>Action</th>
                 </tr>
               </thead>
               <tbody>
                 {upcomingEvents.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="org-table-empty">No events yet. Create your first event!</td>
+                    <td colSpan={5} className="org-table-empty">No events yet. Create your first event!</td>
                   </tr>
                 ) : (
                   upcomingEvents.map((ev) => (
-                    <tr key={ev.id}>
+                    <tr key={ev.id} className="interactive-event" {...eventCardProps(navigate, ev.id, ev.title)}>
                       <td>
                         <div className="org-table-event-name">{ev.title}</div>
                       </td>
                       <td className="org-table-date">{formatDate(ev.date)}</td>
                       <td>{getStatusBadge(ev.status, ev.date)}</td>
+                      <td><button className="btn btn-outlined btn-small" onClick={() => setAttendanceEvent(ev)}>{ev.attendedCount || 0} attended - {ev.registeredCount || 0}/{ev.maxParticipants} registered</button></td>
                       <td>
                         <div className="org-table-actions">
                           <Link to={`/events/${ev.id}`} className="org-action-btn" title="View">

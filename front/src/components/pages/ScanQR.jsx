@@ -13,6 +13,7 @@ export default function ScanQR() {
   const [codeInput, setCodeInput] = useState(["", "", "", "", "", ""]);
   const inputRefs = useRef([]);
   const scannerRef = useRef(null);
+  const scanInFlight = useRef(false);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -24,15 +25,16 @@ export default function ScanQR() {
   }, []);
 
   useEffect(() => {
-    if (!scanning || result) return;
+    if (!scanning || tab !== "scan") return;
     let cancelled = false;
+    let scanner;
 
     const init = async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) {
           throw new Error("NOT_SUPPORTED");
         }
-        const scanner = new Html5Qrcode("qr-reader");
+        scanner = new Html5Qrcode("qr-reader");
         if (cancelled) return;
         scannerRef.current = scanner;
         await scanner.start(
@@ -41,6 +43,7 @@ export default function ScanQR() {
           (decodedText) => { if (!cancelled) handleScan(decodedText); },
           () => {}
         );
+        if (cancelled && scanner.isScanning) await scanner.stop();
       } catch (err) {
         if (cancelled) return;
         if (err?.message === "NOT_SUPPORTED") {
@@ -53,31 +56,42 @@ export default function ScanQR() {
     };
 
     init();
-    return () => { cancelled = true; };
-  }, [scanning]);
+    return () => {
+      cancelled = true;
+      if (scanner?.isScanning) scanner.stop().catch(() => {});
+    };
+  }, [scanning, tab]);
 
   const startScanner = () => {
     setError("");
     setMessage("");
     setResult(null);
+    scanInFlight.current = false;
     setScanning(true);
   };
 
   const stopScanner = async () => {
     if (scannerRef.current) {
-      try { await scannerRef.current.stop(); } catch {}
+      try { await scannerRef.current.stop(); } catch { /* Scanner may already have stopped during cleanup. */ }
       scannerRef.current = null;
     }
     setScanning(false);
   };
 
-  const handleScan = async (eventId) => {
+  const handleScan = async (decodedText) => {
+    if (scanInFlight.current) return;
+    const code = String(decodedText || "").trim();
+    if (!/^\d{6}$/.test(code)) {
+      setError("This is not a valid UniPulse check-in code.");
+      return;
+    }
+    scanInFlight.current = true;
     await stopScanner();
-    setResult(eventId);
+    setResult(code);
     setLoading(true);
 
     try {
-      const res = await attendanceAPI.checkIn(eventId);
+      const res = await attendanceAPI.checkInByCode(code);
       setMessage(res.message || "Check-in successful! You earned 50 XP.");
     } catch (err) {
       const msg = err.response?.data?.message || "Check-in failed.";
@@ -129,6 +143,7 @@ export default function ScanQR() {
   };
 
   const handleReset = () => {
+    scanInFlight.current = false;
     setResult(null);
     setError("");
     setMessage("");
@@ -205,7 +220,7 @@ export default function ScanQR() {
             Scan QR
           </button>
           <button
-            onClick={() => { setTab("code"); setError(""); }}
+            onClick={() => { setTab("code"); setScanning(false); setError(""); }}
             style={{
               flex: 1,
               padding: "10px 16px",
@@ -334,7 +349,7 @@ export default function ScanQR() {
                 </div>
                 <h3 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 600, color: "#2E7D32" }}>{message}</h3>
                 {result !== "code" && (
-                  <p style={{ margin: "0 0 20px", fontSize: 13, color: "#8D6E63" }}>Event #{result}</p>
+                  <p style={{ margin: "0 0 20px", fontSize: 13, color: "#8D6E63" }}>Check-in code: {result}</p>
                 )}
                 <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
                   <button onClick={handleReset} className="btn btn-primary" style={{ padding: "10px 20px", fontSize: 14 }}>Check In Again</button>

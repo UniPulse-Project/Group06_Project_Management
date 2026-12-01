@@ -35,3 +35,10 @@ export const getEventRegistrations = async (req, res, next) => {
     return error(res, err.message, err.statusCode || 500);
   }
 };
+
+const scoped = (fn) => async (req, res, next) => {
+  try { return success(res, await fn(req)); } catch (err) { next(err); }
+};
+export const getAttendeeProfile = scoped(req => registrationsService.getAttendeeProfile(req.params.eventId, req.params.userId, req.user));
+export const getCheckinSharing = scoped(req => registrationsService.getCheckinSharing(req.params.eventId, req.user));
+export const emailCheckinCode = scoped(req => registrationsService.emailCheckinCode(req.params.eventId, req.user));

@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from "react";
-import { adminAPI, backupAPI, usersAPI } from "../../services/api";
+import { adminAPI, backupAPI, usersAPI, assetUrl } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
+
+const fmtBytes = (bytes) => bytes == null ? 'Unavailable' : bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
 
 // Roles allowed to see each settings tab
 const TAB_ROLES = {
@@ -60,7 +62,7 @@ function AdminProfileTab() {
         <div style={{ display: "flex", alignItems: "center", gap: 20, marginBottom: 28 }}>
           <div style={{ width: 72, height: 72, borderRadius: "50%", background: "rgba(255,122,0,0.15)", color: "#FF7A00", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, fontWeight: 800 }}>
             {user?.avatar
-              ? <img src={user.avatar} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
+              ? <img src={assetUrl(user.avatar)} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />
               : (user?.fullName?.charAt(0) || "A")}
           </div>
           <div>
@@ -129,22 +131,26 @@ function SystemHealthTab() {
     if (isRefresh) setRefreshing(true); else setLoading(true);
     adminAPI.getSystemHealth()
       .then((res) => setHealth(res.data))
+      .catch(() => setHealth(null))
       .finally(() => { setLoading(false); setRefreshing(false); });
   };
 
   useEffect(() => { load(); }, []);
 
   const fmtUptime = (s) => {
+    if (!Number.isFinite(s)) return "Unavailable";
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
     return `${h}h ${m}m ${sec}s`;
   };
   const fmtDate = (d) => d ? new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Never";
-  const fmtBytes = (b) => b == null ? "—" : b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : b > 1024 ? `${(b / 1024).toFixed(1)} KB` : `${b} B`;
 
   if (loading) return <div style={{ padding: 60, textAlign: "center" }}><Spinner /></div>;
-  if (!health) return null;
+  if (!health) return <p role="alert">System health is unavailable. <button onClick={() => load()}>Retry</button></p>;
 
-  const { database, server, tableCounts, lastBackup } = health;
+  const database = health.database || {};
+  const server = { ...(health.server || {}), memory: health.server?.memory || {} };
+  const tableCounts = health.tableCounts || {};
+  const lastBackup = health.lastBackup;
 
   return (
     <div>
@@ -176,7 +182,7 @@ function SystemHealthTab() {
           {Object.entries(tableCounts).map(([table, count]) => (
             <div key={table} style={{ background: "#F9F9F9", borderRadius: 10, padding: "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: 13, color: "#5A5A5A", fontWeight: 500 }}>{table}</span>
-              <span style={{ fontSize: 14, fontWeight: 800, color: "#333" }}>{count.toLocaleString()}</span>
+              <span style={{ fontSize: 14, fontWeight: 800, color: "#333" }}>{(count ?? 0).toLocaleString()}</span>
             </div>
           ))}
         </div>
@@ -199,7 +205,6 @@ const BACKUP_TYPES = [
 
 function BackupRecoveryTab() {
   const [mode, setMode] = useState("full");
-  const [tables, setTables] = useState([]);
   const [allTables, setAllTables] = useState([]);
   const [selectedTables, setSelectedTables] = useState([]);
   const [rowTable, setRowTable] = useState("");
@@ -295,7 +300,6 @@ function BackupRecoveryTab() {
   };
 
   const fmtDate = (d) => d ? new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
-  const fmtBytes = (b) => b == null ? "—" : b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(2)} MB` : b > 1024 ? `${(b / 1024).toFixed(1)} KB` : `${b} B`;
   const STATUS_COLORS = { success: "#22c55e", failed: "#ef4444" };
   const TYPE_COLORS = { full: "#2EC4B6", tables: "#FF7A00", rows: "#8A7A72" };
   const histPages = Math.ceil(histTotal / HIST_LIMIT);
@@ -536,7 +540,7 @@ const ALL_TABS = [
 
 export default function AdminSettings() {
   const { user } = useAuth();
-  const role = user?.role || "superadmin";
+  const role = user?.role || "";
   const TABS = ALL_TABS.filter((t) => (TAB_ROLES[t.key] || []).includes(role));
   const [tab, setTab] = useState(TABS[0]?.key || "profile");
 

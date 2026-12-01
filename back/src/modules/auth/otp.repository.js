@@ -34,7 +34,7 @@ export const verifyUser = async (email) => {
 
 export const updatePassword = async (email, hashedPassword) => {
   await pool.query(
-    'UPDATE users SET password = ? WHERE email = ?',
+    'UPDATE users SET password = ?, otp = NULL, otpExpiresAt = NULL WHERE email = ?',
     [hashedPassword, email]
   );
 };

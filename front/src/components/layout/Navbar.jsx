@@ -1,3 +1,4 @@
+import { assetUrl } from "../../services/api";
 import { useState, useEffect } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
@@ -35,13 +36,21 @@ export default function Navbar() {
 
   const handleCreateEvent = async () => {
     try {
+      if (user?.role === 'organizer') {
+        navigate('/organizer/create-event');
+        return;
+      }
+      if (['superadmin', 'developer', 'coordinator'].includes(user?.role) || user?.adminRoles?.length) {
+        navigate('/admin/events');
+        return;
+      }
       const res = await authAPI.switchRole();
       localStorage.setItem("token", res.data.token);
       updateUser(res.data.user);
-      navigate("/organizer/dashboard");
+      navigate("/organizer/create-event");
     } catch (err) {
       console.error("switchRole error:", err);
-      navigate("/login", { state: { redirectTo: "/organizer/dashboard" } });
+      navigate("/login", { state: { redirectTo: "/organizer/create-event" } });
     }
   };
 
@@ -64,7 +73,7 @@ export default function Navbar() {
                 <NavLink to="/friends" className={navLinkClass} onClick={() => setMenuOpen(false)}>Community</NavLink>
                 <NavLink to="/upcoming" className={navLinkClass} onClick={() => setMenuOpen(false)}>Upcoming</NavLink>
                 <NavLink to="/history" className={navLinkClass} onClick={() => setMenuOpen(false)}>History</NavLink>
-                <NavLink to="/scan-qr" className={navLinkClass} onClick={() => setMenuOpen(false)}>Scan QR</NavLink>
+                <NavLink to="/scan-qr" className={navLinkClass} onClick={() => setMenuOpen(false)}>Check in</NavLink>
               </>
             )}
             {!user && (
@@ -86,7 +95,7 @@ export default function Navbar() {
                 <Link to="/profile" className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full border-2 border-orange bg-orange text-white flex items-center justify-center text-base font-bold overflow-hidden">
                     {user.avatar ? (
-                      <img src={`http://localhost:4000${user.avatar}`} alt="" className="w-full h-full object-cover" />
+                      <img src={assetUrl(user.avatar)} alt="" className="w-full h-full object-cover" />
                     ) : (
                       user.fullName?.charAt(0) || user.username?.charAt(0)
                     )}

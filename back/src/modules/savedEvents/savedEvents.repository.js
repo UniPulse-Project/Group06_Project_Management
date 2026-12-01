@@ -3,7 +3,10 @@ import pool from '../../config/database.js';
 export const findAll = async (userId) => {
   const [rows] = await pool.query(
     `SELECT se.id as savedId, se.createdAt as savedAt,
-            e.*, u.fullName as organizerName
+            e.id, e.title, e.description, e.date, e.location, e.category,
+            e.maxParticipants, e.image, e.status, e.rejectionReason,
+            e.organizerId, e.verifiedBy, e.verifiedAt, e.createdAt, e.updatedAt,
+            u.fullName as organizerName
      FROM saved_events se
      JOIN events e ON se.eventId = e.id
      JOIN users u ON e.organizerId = u.id

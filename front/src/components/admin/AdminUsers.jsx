@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { adminUsersAPI, adminRolesAPI } from "../../services/api";
+import { adminUsersAPI, adminRolesAPI, assetUrl } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 
 const ROLE_COLORS = {
@@ -238,7 +238,7 @@ export default function AdminUsers() {
                       <td style={{ padding: "14px 16px" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                           <div style={{ width: 36, height: 36, borderRadius: "50%", background: (ROLE_COLORS[u.role] || "#8A7A72") + "22", color: ROLE_COLORS[u.role] || "#8A7A72", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
-                            {u.avatar ? <img src={u.avatar} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} /> : u.fullName?.charAt(0)}
+                            {u.avatar ? <img src={assetUrl(u.avatar)} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} /> : u.fullName?.charAt(0)}
                           </div>
                           <div>
                             <div style={{ fontWeight: 600, fontSize: 14, color: "#333" }}>{u.fullName}</div>

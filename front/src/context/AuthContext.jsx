@@ -32,13 +32,17 @@ export function AuthProvider({ children }) {
         })
         .finally(() => setLoading(false));
     } else {
+      localStorage.removeItem('user');
+      setUser(null);
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    console.log("Current user role:", user?.role);
-  }, [user]);
+    const expire = () => setUser(null);
+    window.addEventListener('auth:expired', expire);
+    return () => window.removeEventListener('auth:expired', expire);
+  }, []);
 
   const login = useCallback(async (email, password) => {
     const res = await authAPI.login({ email, password });

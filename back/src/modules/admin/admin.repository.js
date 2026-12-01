@@ -96,8 +96,8 @@ export const createAdminUser = async ({ username, email, password, fullName, rol
   }
 
   const [result] = await pool.query(
-    'INSERT INTO users (username, email, password, fullName, role, status, emailVerified) VALUES (?, ?, ?, ?, ?, ?, ?)',
-    [username, email, password, fullName, role || 'admin', 'active', true]
+    'INSERT INTO users (username, email, password, fullName, role, status, isVerified) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [username, email, password, fullName, role || 'coordinator', 'active', true]
   );
   return result.insertId;
 };

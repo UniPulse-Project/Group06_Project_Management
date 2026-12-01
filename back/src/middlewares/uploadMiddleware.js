@@ -1,29 +1,35 @@
 import multer from "multer";
+import crypto from "crypto";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const uploadDir = path.join(__dirname, "../../uploads");
+fs.mkdirSync(uploadDir, { recursive: true });
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
-    cb(null, path.join(__dirname, "../../uploads"));
+    cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
-    const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-    const ext = path.extname(file.originalname);
-    cb(null, `${uniqueSuffix}${ext}`);
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `${crypto.randomUUID()}${ext}`);
   },
 });
 
+const allowedExtensions = /^(jpeg|jpg|png|gif|webp)$/;
+
 const fileFilter = (req, file, cb) => {
-  const allowed = /jpeg|jpg|png|gif|webp|svg/;
-  const extOk = allowed.test(path.extname(file.originalname).toLowerCase());
-  const mimeOk = allowed.test(file.mimetype.split("/")[1]);
-  if (extOk && mimeOk) {
+  const ext = path.extname(file.originalname).toLowerCase().replace(".", "");
+  const mimeSubtype = file.mimetype.split("/")[1];
+  if (allowedExtensions.test(ext) && allowedExtensions.test(mimeSubtype)) {
     cb(null, true);
   } else {
-    cb(new Error("Only image files (jpg, png, gif, webp, svg) are allowed"), false);
+    const err = new Error("Only image files (jpg, png, gif, webp) are allowed");
+    err.statusCode = 400;
+    cb(err, false);
   }
 };
 

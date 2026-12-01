@@ -20,11 +20,11 @@ const FEATURE_TO_RBAC = {
   manageUsers:  { module: 'users', action: 'manage' },
   manageEvents: { module: 'events', action: 'manage' },
   verifyEvents: { module: 'events', action: 'approve' },
-  dashboard:    null,
-  logs:         null,
-  systemHealth: null,
-  backup:       null,
-  queryConsole: null,
+  dashboard:    { module: 'reports', action: 'view' },
+  logs:         { module: 'reports', action: 'view' },
+  systemHealth: { module: 'reports', action: 'view' },
+  backup:       { module: 'system', action: 'backup' },
+  queryConsole: { module: 'system', action: 'query' },
 };
 
 /**
@@ -42,7 +42,11 @@ function userHasPermission(user, feature) {
   if (rbac && user.adminRoles) {
     return user.adminRoles.some((role) => {
       const perms = role.permissions?.[rbac.module];
-      return perms && perms.includes(rbac.action);
+      if (!perms) return false;
+      if (feature === 'manageEvents' || feature === 'manageUsers') {
+        return ['manage', 'update', 'delete', 'create'].some((action) => perms.includes(action));
+      }
+      return perms.includes(rbac.action);
     });
   }
 
@@ -52,7 +56,7 @@ function userHasPermission(user, feature) {
 /**
  * authorize(...roles)
  * Allows access if req.user.role matches any allowed role,
- * OR if req.user has an admin role assignment.
+ * Custom-role permissions must be checked with requirePermission instead.
  */
 export const authorize = (...allowedRoles) => {
   return (req, res, next) => {
@@ -60,10 +64,6 @@ export const authorize = (...allowedRoles) => {
       return error(res, 'Authentication required.', 401);
     }
     if (allowedRoles.includes(req.user.role)) {
-      return next();
-    }
-    // Also allow if user has any custom admin role assigned
-    if (req.user.adminRoles && req.user.adminRoles.length > 0) {
       return next();
     }
     return error(res, 'Forbidden. You do not have permission.', 403);
@@ -84,6 +84,22 @@ export const requirePermission = (feature) => {
       return next();
     }
     return error(res, `Forbidden. Your role does not have access to: ${feature}.`, 403);
+  };
+};
+
+/**
+ * authorizeOrPermission(feature, ...roles)
+ * Allows a built-in role or a custom role with the feature permission.
+ */
+export const authorizeOrPermission = (feature, ...roles) => {
+  return (req, res, next) => {
+    if (!req.user) {
+      return error(res, 'Authentication required.', 401);
+    }
+    if (roles.includes(req.user.role) || userHasPermission(req.user, feature)) {
+      return next();
+    }
+    return error(res, 'Forbidden. You do not have permission.', 403);
   };
 };
 

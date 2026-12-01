@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import * as eventsController from './events.controller.js';
 import { authenticate, optionalAuth } from '../../middlewares/authMiddleware.js';
-import { authorize, requirePermission } from '../../middlewares/roleMiddleware.js';
+import { authorize, authorizeOrPermission, requirePermission } from '../../middlewares/roleMiddleware.js';
 import { validate, required, minLength } from '../../middlewares/validationMiddleware.js';
 
 const router = Router();
@@ -31,8 +31,9 @@ router.post(
 );
 
 // Edit/delete — organizer (own events) + admin roles with manageEvents permission
-router.put('/:id',    authenticate, authorize('organizer', 'superadmin', 'coordinator'), eventsController.updateEvent);
-router.delete('/:id', authenticate, authorize('organizer', 'superadmin', 'coordinator'), eventsController.deleteEvent);
+router.put('/:id',    authenticate, authorizeOrPermission('manageEvents', 'organizer', 'superadmin', 'coordinator'), eventsController.updateEvent);
+router.delete('/:id', authenticate, authorizeOrPermission('manageEvents', 'organizer', 'superadmin', 'coordinator'), eventsController.deleteEvent);
+router.patch('/:id/publish', authenticate, authorize('organizer', 'student'), eventsController.publishEvent);
 
 // Event verification — superadmin + coordinator
 router.patch('/:id/approve', authenticate, requirePermission('verifyEvents'), eventsController.approveEvent);

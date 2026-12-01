@@ -2,29 +2,16 @@ import * as adminRolesRepository from './admin-roles.repository.js';
 import * as adminCredentialsRepository from './admin-credentials.repository.js';
 import * as usersRepository from '../users/users.repository.js';
 import { hashPassword } from '../../utils/password.js';
-import { encrypt, decrypt } from '../../utils/crypto.js';
 import pool from '../../config/database.js';
 
-const MODULES = ['users', 'events', 'registrations', 'payments', 'categories', 'reports', 'feedback'];
-const ACTIONS = ['view', 'create', 'update', 'delete', 'approve', 'export', 'manage'];
+const MODULES = ['users', 'events', 'registrations', 'payments', 'categories', 'reports', 'feedback', 'system'];
+const ACTIONS = ['view', 'create', 'update', 'delete', 'approve', 'export', 'manage', 'query', 'backup'];
 
 export const getAll = async () => {
   const roles = await adminRolesRepository.findAll();
   const grouped = await adminCredentialsRepository.findAllGroupedByRole();
   const accountMap = {};
   for (const g of grouped) {
-    for (const acc of g.accounts) {
-      if (acc.passwordEncrypted) {
-        try {
-          acc.password = decrypt(acc.passwordEncrypted);
-        } catch {
-          acc.password = '\u2014';
-        }
-      } else {
-        acc.password = '\u2014';
-      }
-      delete acc.passwordEncrypted;
-    }
     accountMap[g.roleId] = g.accounts;
   }
 
@@ -183,22 +170,7 @@ export const getSchema = () => ({ modules: MODULES, actions: ACTIONS });
 // ── Admin account management (credentials-based) ────────────────────────
 
 export const getAccountsGroupedByRole = async () => {
-  const groups = await adminCredentialsRepository.findAllGroupedByRole();
-  for (const group of groups) {
-    for (const account of group.accounts) {
-      if (account.passwordEncrypted) {
-        try {
-          account.password = decrypt(account.passwordEncrypted);
-        } catch {
-          account.password = '\u2014';
-        }
-      } else {
-        account.password = '\u2014';
-      }
-      delete account.passwordEncrypted;
-    }
-  }
-  return groups;
+  return adminCredentialsRepository.findAllGroupedByRole();
 };
 
 export const createAdminAccount = async ({ email, password, fullName, roleId }, createdBy) => {
@@ -235,27 +207,18 @@ export const createAdminAccount = async ({ email, password, fullName, roleId }, 
     username = `${username}_${Date.now()}`;
   }
 
-  // Hash password for login, encrypt for storage
   const hashedPassword = await hashPassword(password);
-  const encryptedPassword = encrypt(password);
 
-  // Create user + assign role + store credentials in a transaction
   const [result] = await pool.query(
     `INSERT INTO users (username, email, password, fullName, role, status, isVerified)
-     VALUES (?, ?, ?, ?, 'coordinator', 'active', ?)`,
+     VALUES (?, ?, ?, ?, 'student', 'active', ?)`,
     [username, email, hashedPassword, fullName, true]
   );
   const userId = result.insertId;
 
   await adminRolesRepository.assignRole(userId, roleId, createdBy);
-  await adminCredentialsRepository.createCredential({
-    userId,
-    email,
-    passwordEncrypted: encryptedPassword,
-    createdBy,
-  });
 
-  return { userId, username, email, fullName, role: 'admin', password };
+  return { userId, username, email, fullName, role: 'student', password };
 };
 
 export const deleteAdminAccount = async (userId) => {
@@ -266,7 +229,6 @@ export const deleteAdminAccount = async (userId) => {
     throw err;
   }
   await pool.query('DELETE FROM users WHERE id = ?', [userId]);
-  // credentials are cascade-deleted via FK if they exist
 };
 
 

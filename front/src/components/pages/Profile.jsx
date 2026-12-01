@@ -1,11 +1,12 @@
+import { assetUrl } from "../../services/api";
 import { useState, useEffect, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
-import { achievementsAPI, friendsAPI, usersAPI, uploadAPI, historyAPI } from "../../services/api";
+import { achievementsAPI, friendsAPI, usersAPI, uploadAPI, historyAPI, attendanceAPI } from "../../services/api";
 
-const API_BASE = "http://localhost:4000";
+
 
 const INTEREST_OPTIONS = [
   "Music", "Technology", "Sports", "Art", "Networking",
@@ -25,6 +26,7 @@ export default function Profile() {
   }, [pathname]);
   const [achievements, setAchievements] = useState([]);
   const [upcomingEvents, setUpcomingEvents] = useState([]);
+  const [attendedCount, setAttendedCount] = useState(0);
   const [friendCount, setFriendCount] = useState(0);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
@@ -55,19 +57,21 @@ export default function Profile() {
 
   const fetchProfileData = async () => {
     try {
-      const [achRes, evRes, frRes, userRes] = await Promise.allSettled([
+      const [achRes, evRes, frRes, userRes, attendanceRes] = await Promise.allSettled([
         achievementsAPI.getMy(),
         historyAPI.getUpcoming(),
         friendsAPI.getMy(),
         usersAPI.getProfile(),
+        attendanceAPI.getMyHistory(),
       ]);
+      if (attendanceRes.status === 'fulfilled') setAttendedCount((attendanceRes.value.data || []).filter((entry) => entry.status === 'Attended').length);
       if (achRes.status === "fulfilled") setAchievements(achRes.value.data || []);
       if (evRes.status === "fulfilled") setUpcomingEvents((evRes.value.data || []).slice(0, 3));
       if (frRes.status === "fulfilled") setFriendCount(frRes.value.data?.length || 0);
       if (userRes.status === "fulfilled" && userRes.value.data) {
         updateUser(userRes.value.data);
       }
-    } catch {}
+    } catch { /* Individual profile requests are handled by allSettled. */ }
   };
 
   const handleChange = (e) => {
@@ -136,8 +140,8 @@ export default function Profile() {
 
   if (!user) return null;
 
-  const avatarSrc = user.avatar ? `${API_BASE}${user.avatar}` : null;
-  const coverSrc = user.cover_image ? `${API_BASE}${user.cover_image}` : null;
+  const avatarSrc = user.avatar ? assetUrl(user.avatar) : null;
+  const coverSrc = user.cover_image ? assetUrl(user.cover_image) : null;
 
   return (
     <div className="profile-page">
@@ -335,7 +339,7 @@ export default function Profile() {
         {/* Stats */}
         <div className="profile-stats-grid">
           <div className="profile-stat">
-            <div className="profile-stat-value">{upcomingEvents.length}</div>
+            <div className="profile-stat-value">{attendedCount}</div>
             <div className="profile-stat-label">Events Attended</div>
           </div>
           <div className="profile-stat">
@@ -360,24 +364,7 @@ export default function Profile() {
           </div>
           <div className="profile-achievements">
             {achievements.length === 0 ? (
-              <>
-                <div className="profile-achievement">
-                  <div className="profile-ach-icon bg-orange/10 text-orange">🎯</div>
-                  <div className="profile-ach-name">First Event</div>
-                </div>
-                <div className="profile-achievement">
-                  <div className="profile-ach-icon bg-turquoise/10 text-turquoise">🔥</div>
-                  <div className="profile-ach-name">Week Warrior</div>
-                </div>
-                <div className="profile-achievement">
-                  <div className="profile-ach-icon bg-wild-watermelon/10 text-wild-watermelon">👥</div>
-                  <div className="profile-ach-name">Social Butterfly</div>
-                </div>
-                <div className="profile-achievement">
-                  <div className="profile-ach-icon bg-yellow/15 text-yellow">⭐</div>
-                  <div className="profile-ach-name">Event Star</div>
-                </div>
-              </>
+              <p>No achievements yet. Join an event to get started.</p>
             ) : (
               achievements.slice(0, 4).map((ach) => (
                 <div key={ach.id} className="profile-achievement">

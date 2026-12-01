@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import pool from '../../config/database.js';
 
 export const findAll = async ({ page = 1, limit = 20, category, status, search }, user) => {
@@ -19,13 +20,21 @@ export const findAll = async ({ page = 1, limit = 20, category, status, search }
     params.push(s, s);
   }
   const ADMIN_ROLES = ['superadmin', 'developer', 'coordinator'];
-  if (!user || !ADMIN_ROLES.includes(user.role)) {
+  const hasCustomEventAccess = user?.adminRoles?.some((role) => {
+    const perms = role.permissions?.events;
+    return perms && ['view', 'manage', 'update', 'delete', 'create', 'approve'].some((action) => perms.includes(action));
+  });
+  if (!user || (!ADMIN_ROLES.includes(user.role) && !hasCustomEventAccess)) {
     where += ' AND e.status = ? AND e.date >= NOW()';
     params.push('approved');
   }
 
   const [rows] = await pool.query(
-    `SELECT e.*, u.fullName as organizerName
+    `SELECT e.id, e.title, e.description, e.date, e.location, e.category,
+            e.maxParticipants, e.image, e.status, e.rejectionReason,
+            e.organizerId, e.verifiedBy, e.verifiedAt, e.createdAt, e.updatedAt,
+            (SELECT COUNT(*) FROM registrations WHERE eventId = e.id) as registeredCount,
+            u.fullName as organizerName
      FROM events e JOIN users u ON e.organizerId = u.id
      WHERE ${where} ORDER BY e.date DESC LIMIT ? OFFSET ?`,
     [...params, Number(limit), Number(offset)]
@@ -41,7 +50,11 @@ export const findAll = async ({ page = 1, limit = 20, category, status, search }
 export const findUpcoming = async ({ page = 1, limit = 20 } = {}) => {
   const offset = (page - 1) * limit;
   const [rows] = await pool.query(
-    `SELECT e.*, u.fullName as organizerName
+    `SELECT e.id, e.title, e.description, e.date, e.location, e.category,
+            e.maxParticipants, e.image, e.status, e.rejectionReason,
+            e.organizerId, e.verifiedBy, e.verifiedAt, e.createdAt, e.updatedAt,
+            (SELECT COUNT(*) FROM registrations WHERE eventId = e.id) as registeredCount,
+            u.fullName as organizerName
      FROM events e JOIN users u ON e.organizerId = u.id
      WHERE e.date >= NOW() AND e.status = 'approved'
      ORDER BY e.date ASC LIMIT ? OFFSET ?`,
@@ -53,8 +66,12 @@ export const findUpcoming = async ({ page = 1, limit = 20 } = {}) => {
 export const findByOrganizer = async (organizerId, { page = 1, limit = 20 } = {}) => {
   const offset = (page - 1) * limit;
   const [rows] = await pool.query(
-    `SELECT e.*, u.fullName as organizerName,
-            (SELECT COUNT(*) FROM registrations WHERE eventId = e.id) as registeredCount
+    `SELECT e.id, e.title, e.description, e.date, e.location, e.category,
+            e.maxParticipants, e.image, e.status, e.rejectionReason,
+            e.organizerId, e.verifiedBy, e.verifiedAt, e.createdAt, e.updatedAt,
+            e.checkin_code, (SELECT COUNT(*) FROM registrations WHERE eventId = e.id) as registeredCount,
+            u.fullName as organizerName,
+            (SELECT COUNT(*) FROM registrations WHERE eventId = e.id AND status = 'Attended') as attendedCount
      FROM events e JOIN users u ON e.organizerId = u.id
      WHERE e.organizerId = ? ORDER BY e.createdAt DESC LIMIT ? OFFSET ?`,
     [organizerId, Number(limit), Number(offset)]
@@ -64,7 +81,11 @@ export const findByOrganizer = async (organizerId, { page = 1, limit = 20 } = {}
 
 export const findById = async (id) => {
   const [rows] = await pool.query(
-    `SELECT e.*, u.fullName as organizerName
+    `SELECT e.id, e.title, e.description, e.date, e.location, e.category,
+            e.maxParticipants, e.image, e.status, e.rejectionReason,
+            e.organizerId, e.verifiedBy, e.verifiedAt, e.createdAt, e.updatedAt,
+            (SELECT COUNT(*) FROM registrations WHERE eventId = e.id) as registeredCount,
+            u.fullName as organizerName
      FROM events e JOIN users u ON e.organizerId = u.id WHERE e.id = ?`,
     [id]
   );
@@ -73,7 +94,7 @@ export const findById = async (id) => {
 
 const generateCheckinCode = async () => {
   for (let attempt = 0; attempt < 10; attempt++) {
-    const code = String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
     const [existing] = await pool.query('SELECT id FROM events WHERE checkin_code = ?', [code]);
     if (existing.length === 0) return code;
   }

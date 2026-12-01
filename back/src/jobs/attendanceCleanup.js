@@ -1,3 +1,4 @@
+import env from '../config/env.js';
 import pool from '../config/database.js';
 import logger from '../config/logger.js';
 
@@ -10,7 +11,9 @@ async function markMissingAttendees() {
        JOIN events e ON r.eventId = e.id
        SET r.status = 'Missing'
        WHERE r.status = 'Registered'
-         AND e.date < NOW() - INTERVAL 30 MINUTE`
+         AND e.status = 'approved'
+         AND e.date < ?`,
+      [new Date(Date.now() - env.checkin.closesHoursAfter * 3600000)]
     );
 
     if (result.affectedRows > 0) {
@@ -20,7 +23,9 @@ async function markMissingAttendees() {
          FROM registrations r
          JOIN events e ON r.eventId = e.id
          WHERE r.status = 'Missing'
-           AND e.date < NOW() - INTERVAL 30 MINUTE`
+           AND e.status = 'approved'
+         AND e.date < ?`,
+      [new Date(Date.now() - env.checkin.closesHoursAfter * 3600000)]
       );
 
       const [upcomingResult] = await pool.query(

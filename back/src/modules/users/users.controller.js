@@ -41,7 +41,7 @@ export const getAllUsers = async (req, res, next) => {
 
 export const createUser = async (req, res, next) => {
   try {
-    const user = await usersService.createUserByAdmin(req.body);
+    const user = await usersService.createUserByAdmin(req.body, req.user);
     return created(res, user, 'Account created successfully');
   } catch (err) {
     return error(res, err.message, err.statusCode || 400);

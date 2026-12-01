@@ -1,9 +1,12 @@
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import cors from 'cors';
+import env from './config/env.js';
 import { notFound, errorHandler } from './middlewares/errorMiddleware.js';
 import slowQueryLogger from './middlewares/slowQueryLogger.js';
+import { authRateLimit, otpVerifyRateLimit } from './middlewares/rateLimitMiddleware.js';
 
 import authRoutes from './modules/auth/auth.routes.js';
 import otpRoutes from './modules/auth/otp.routes.js';
@@ -27,17 +30,56 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+const uploadsDir = path.join(__dirname, '../uploads');
+fs.mkdirSync(uploadsDir, { recursive: true });
 
-app.use(cors());
+app.disable('x-powered-by');
+
+app.use(cors({
+  origin(origin, callback) {
+    if (!origin) return callback(null, true);
+    if (env.corsOrigins.includes(origin)) return callback(null, true);
+    const isLocalDev = env.nodeEnv !== 'production'
+      && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+    return callback(null, isLocalDev);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Permissions-Policy', 'camera=(self), geolocation=(self), microphone=()');
+  next();
+});
+
 app.use(slowQueryLogger);
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+app.use('/uploads', express.static(uploadsDir, {
+  fallthrough: false,
+  setHeaders(res) {
+    res.setHeader('Content-Disposition', 'inline');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; sandbox");
+  },
+}));
 
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'UniPulse API is running' });
 });
+
+app.use('/api/auth/login', authRateLimit);
+app.use('/api/auth/register', authRateLimit);
+app.use('/api/auth/otp/register', authRateLimit);
+app.use('/api/auth/otp/resend', authRateLimit);
+app.use('/api/auth/otp/forgot-password', authRateLimit);
+app.use('/api/auth/otp/verify', otpVerifyRateLimit);
+app.use('/api/auth/otp/reset-password', otpVerifyRateLimit);
 
 app.use('/api/auth', authRoutes);
 app.use('/api/auth/otp', otpRoutes);

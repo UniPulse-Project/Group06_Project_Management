@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import QRCode from "qrcode";
 import { eventsAPI } from "../../services/api";
@@ -16,12 +16,12 @@ export default function QRCheckIn() {
   const fetchEvents = async () => {
     try {
       const res = await eventsAPI.getMy({ status: "approved" });
-      const evts = res.data || [];
+      const evts = (res.data || []).filter((event) => event.status === 'approved');
       setEvents(evts);
 
       const codes = {};
-      for (const ev of evts) {
-        codes[ev.id] = await QRCode.toDataURL(String(ev.id), {
+      for (const ev of evts.filter((event) => event.checkin_code)) {
+        codes[ev.id] = await QRCode.toDataURL(String(ev.checkin_code), {
           width: 300,
           margin: 2,
           color: { dark: "#1a1a1a", light: "#ffffff" },

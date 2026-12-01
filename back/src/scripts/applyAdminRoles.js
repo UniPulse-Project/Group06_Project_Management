@@ -43,7 +43,7 @@ INSERT IGNORE INTO admin_roles (id, name, description, permissions, is_system) V
  TRUE),
 (5, 'Developer',
  'System health, backup, restore, and query console',
- '{"reports":["view","export"]}',
+ '{"reports":["view","export"],"system":["query","backup"]}',
  TRUE);`;
 
 async function apply() {

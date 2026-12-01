@@ -1,6 +1,16 @@
 import * as eventsRepository from './events.repository.js';
 import { logActivity } from '../activityLogs/activityLogs.service.js';
 
+const ADMIN_ROLES = ['superadmin', 'coordinator'];
+
+const canManageAnyEvent = (user) => {
+  if (ADMIN_ROLES.includes(user.role)) return true;
+  return Boolean(user.adminRoles?.some((role) => {
+    const perms = role.permissions?.events;
+    return perms && ['manage', 'update', 'delete', 'create'].some((action) => perms.includes(action));
+  }));
+};
+
 export const getAllEvents = async (query, user) => {
   return eventsRepository.findAll(query, user);
 };
@@ -24,7 +34,7 @@ export const getEventById = async (id) => {
 };
 
 export const createEvent = async (data) => {
-  const eventId = await eventsRepository.create(data);
+  const eventId = await eventsRepository.create({ ...data, status: 'pending' });
   const event = await eventsRepository.findById(eventId);
   logActivity(data.organizerId, 'create_event', JSON.stringify({ eventId, eventTitle: event?.title || 'Untitled' }));
   return event;
@@ -34,7 +44,7 @@ export const saveDraft = async (data) => {
   const sanitized = {
     title: data.title || 'Untitled Draft',
     description: data.description || ' ',
-    date: data.date ? new Date(data.date).toISOString().slice(0, 19).replace('T', ' ') : new Date(Date.now() + 86400000).toISOString().slice(0, 19).replace('T', ' '),
+    date: data.date ? new Date(data.date) : new Date(Date.now() + 86400000),
     location: data.location || ' ',
     category: data.category || 'other',
     maxParticipants: data.maxParticipants || 100,
@@ -53,8 +63,7 @@ export const updateEvent = async (id, data, user) => {
     err.statusCode = 404;
     throw err;
   }
-  const ADMIN_ROLES = ['superadmin', 'developer', 'coordinator'];
-  if (!ADMIN_ROLES.includes(user.role) && event.organizerId !== user.id) {
+  if (!canManageAnyEvent(user) && Number(event.organizerId) !== Number(user.id)) {
     const err = new Error('Not authorized to update this event');
     err.statusCode = 403;
     throw err;
@@ -66,7 +75,7 @@ export const updateEvent = async (id, data, user) => {
     if (data[key] !== undefined) updates[key] = data[key];
   }
 
-  const isAdmin = ADMIN_ROLES.includes(user.role);
+  const isAdmin = canManageAnyEvent(user);
   if (!isAdmin && Object.keys(updates).length > 0) {
     updates.status = 'pending';
     updates.rejectionReason = null;
@@ -85,12 +94,31 @@ export const deleteEvent = async (id, user) => {
     err.statusCode = 404;
     throw err;
   }
-  if (!ADMIN_ROLES.includes(user.role) && event.organizerId !== user.id) {
+  if (!canManageAnyEvent(user) && Number(event.organizerId) !== Number(user.id)) {
     const err = new Error('Not authorized to delete this event');
     err.statusCode = 403;
     throw err;
   }
   await eventsRepository.remove(id);
+};
+
+export const publishEvent = async (id, user) => {
+  const event = await getEventById(id);
+  if (Number(event.organizerId) !== Number(user.id)) {
+    throw Object.assign(new Error('Not authorized to publish this event'), { statusCode: 403 });
+  }
+  if (event.status !== 'draft') {
+    throw Object.assign(new Error('Only drafts can be published'), { statusCode: 409 });
+  }
+  if (event.title?.trim().length < 3 || event.title === 'Untitled Draft' ||
+      !event.title || !event.description || event.description.trim().length < 10 ||
+      !event.location?.trim() || !event.category ||
+      !Number.isInteger(Number(event.maxParticipants)) || Number(event.maxParticipants) < 1 ||
+      !Number.isFinite(new Date(event.date).getTime()) || new Date(event.date) <= new Date()) {
+    throw Object.assign(new Error('Complete the draft details and choose a future date before publishing.'), { statusCode: 400 });
+  }
+  await eventsRepository.update(id, { status: 'pending', rejectionReason: null, verifiedBy: null, verifiedAt: null });
+  return eventsRepository.findById(id);
 };
 
 // ---- Event Verification (admin only) ----

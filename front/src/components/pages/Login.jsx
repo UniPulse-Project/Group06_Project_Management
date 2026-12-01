@@ -28,7 +28,8 @@ export default function Login() {
       if (redirectTo) {
         navigate(redirectTo);
       } else {
-        navigate(user.role === "organizer" ? "/organizer/dashboard" : "/events");
+        const admin = ['superadmin', 'developer', 'coordinator'].includes(user.role) || user.adminRoles?.length;
+        navigate(admin ? '/admin/dashboard' : user.role === 'organizer' ? '/organizer/dashboard' : '/events');
       }
     } catch (err) {
       const msg = err.response?.data?.message || "Login failed. Please try again.";

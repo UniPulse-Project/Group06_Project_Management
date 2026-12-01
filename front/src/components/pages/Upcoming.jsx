@@ -1,8 +1,10 @@
+import { eventCardProps } from '../../utils/eventFlow';
 import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
-import { historyAPI } from "../../services/api";
+import { Link, useNavigate } from "react-router-dom";
+import { historyAPI, assetUrl } from "../../services/api";
 
 export default function Upcoming() {
+  const navigate = useNavigate();
   const [upcoming, setUpcoming] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -13,7 +15,7 @@ export default function Upcoming() {
   const fetchUpcoming = async () => {
     try {
       const res = await historyAPI.getUpcoming();
-      setUpcoming((res.data || []).filter((e) => new Date(e.date) > new Date()));
+      setUpcoming(res.data || []);
     } catch {
       setUpcoming([]);
     } finally {
@@ -70,10 +72,10 @@ export default function Upcoming() {
     return (
       <div className="history-upcoming-bento">
         {mainUpcoming && (
-          <Link to={`/events/${mainUpcoming.eventId || mainUpcoming.id}`} className="huc-featured-card" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <div className="huc-featured-card interactive-event" {...eventCardProps(navigate, mainUpcoming.eventId || mainUpcoming.id, mainUpcoming.title)}>
             <div className="huc-featured-img bg-section-bg">
               {mainUpcoming.image && (
-                <img src={mainUpcoming.image} alt={mainUpcoming.title} />
+                <img src={assetUrl(mainUpcoming.image)} alt={mainUpcoming.title} />
               )}
             </div>
             <div className="huc-featured-body">
@@ -110,7 +112,7 @@ export default function Upcoming() {
                 </span>
               </div>
             </div>
-          </Link>
+          </div>
         )}
 
         <div className="huc-side-cards">
@@ -122,7 +124,7 @@ export default function Upcoming() {
           {sideUpcoming.map((ev) => {
             const days = getDaysUntil(ev.date);
             return (
-              <div key={ev.id} className="huc-side-card">
+              <div key={ev.id} className="huc-side-card interactive-event" {...eventCardProps(navigate, ev.eventId || ev.id, ev.title)}>
                 <div className="huc-side-body">
                   <div className="huc-side-top">
                     <span

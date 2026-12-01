@@ -60,7 +60,7 @@ export default function AdminAccounts() {
 
       <div style={{ fontSize: 12, color: "#8A7A72", background: "#FFF5EB", borderRadius: 10, padding: "10px 16px", display: "flex", alignItems: "center", gap: 8 }}>
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6" stroke="#FF7A00" strokeWidth="1.5"/><path d="M8 5v3M8 11v-1" stroke="#FF7A00" strokeWidth="1.5" strokeLinecap="round"/></svg>
-        Accounts with <strong style={{ color: "#FF7A00", fontWeight: 600 }}>—</strong> as password were created before this feature — their password isn't recoverable. Use <strong>Add Account</strong> below to create new ones.
+        Admin passwords are stored as one-way hashes and cannot be displayed. Use <strong>Add Account</strong> to create a new admin, or reset the password through your normal recovery process.
       </div>
 
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
@@ -107,7 +107,6 @@ export default function AdminAccounts() {
                       <th style={{ padding: "10px 16px", textAlign: "left", fontSize: 11, fontWeight: 700, color: "#8A7A72", textTransform: "uppercase", letterSpacing: "0.05em" }}>Full Name</th>
                       <th style={{ padding: "10px 16px", textAlign: "left", fontSize: 11, fontWeight: 700, color: "#8A7A72", textTransform: "uppercase", letterSpacing: "0.05em" }}>Username</th>
                       <th style={{ padding: "10px 16px", textAlign: "left", fontSize: 11, fontWeight: 700, color: "#8A7A72", textTransform: "uppercase", letterSpacing: "0.05em" }}>Email</th>
-                      <th style={{ padding: "10px 16px", textAlign: "left", fontSize: 11, fontWeight: 700, color: "#8A7A72", textTransform: "uppercase", letterSpacing: "0.05em" }}>Password</th>
                       <th style={{ padding: "10px 16px", textAlign: "right", fontSize: 11, fontWeight: 700, color: "#8A7A72", textTransform: "uppercase", letterSpacing: "0.05em" }}>Actions</th>
                     </tr>
                   </thead>
@@ -117,15 +116,6 @@ export default function AdminAccounts() {
                         <td style={{ padding: "12px 16px", fontWeight: 600, fontSize: 14, color: "#333" }}>{acc.fullName}</td>
                         <td style={{ padding: "12px 16px", fontSize: 13, color: "#5A5A5A" }}>@{acc.username}</td>
                         <td style={{ padding: "12px 16px", fontSize: 13, color: "#333" }}>{acc.email}</td>
-                        <td style={{ padding: "12px 16px" }}>
-                          {acc.password === "\u2014" ? (
-                            <span style={{ fontSize: 13, color: "#C0C0C0", fontStyle: "italic" }}>—</span>
-                          ) : (
-                            <span style={{ fontFamily: "monospace", fontSize: 13, color: "#8A7A72", background: "#F5F5F5", padding: "3px 8px", borderRadius: 4, userSelect: "all" }}>
-                              {acc.password}
-                            </span>
-                          )}
-                        </td>
                         <td style={{ padding: "12px 16px", textAlign: "right" }}>
                           <button onClick={() => handleDelete(acc.userId, acc.fullName)} style={{ padding: "6px 12px", border: "1.5px solid #ef4444", color: "#ef4444", borderRadius: 8, background: "none", cursor: "pointer", fontSize: 12, fontWeight: 600, fontFamily: "inherit" }}>
                             Remove
@@ -156,8 +146,7 @@ export default function AdminAccounts() {
           roleId={showCreate}
           roleName={groups.find((g) => g.roleId === showCreate)?.roleName || ""}
           onClose={() => setShowCreate(null)}
-          onCreated={() => { setShowCreate(null); fetchAll(); showToast("Account created"); }}
-          showToast={showToast}
+          onCreated={() => { fetchAll(); showToast("Account created"); }}
         />
       )}
 
@@ -166,7 +155,7 @@ export default function AdminAccounts() {
   );
 }
 
-function CreateAccountModal({ roleId, roleName, onClose, onCreated, showToast }) {
+function CreateAccountModal({ roleId, roleName, onClose, onCreated }) {
   const [form, setForm] = useState({ email: "", password: "", fullName: "" });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -182,7 +171,7 @@ function CreateAccountModal({ roleId, roleName, onClose, onCreated, showToast })
     try {
       const res = await adminRolesAPI.createAccount({ ...form, roleId });
       setCreated(res.data);
-      showToast("Account created");
+      onCreated();
     } catch (e) {
       setError(e.response?.data?.message || "Failed to create account");
     }

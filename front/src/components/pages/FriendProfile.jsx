@@ -1,3 +1,4 @@
+import { assetUrl } from "../../services/api";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { friendsAPI, achievementsAPI } from "../../services/api";
@@ -57,7 +58,7 @@ export default function FriendProfile() {
       <div className="profile-header">
         <div className="profile-avatar-large overflow-hidden">
           {friend.avatar ? (
-            <img src={`http://localhost:4000${friend.avatar}`} alt="" className="w-full h-full object-cover" />
+            <img src={assetUrl(friend.avatar)} alt="" className="w-full h-full object-cover" />
           ) : (
             friend.fullName?.charAt(0) || friend.username?.charAt(0)
           )}
@@ -153,7 +154,7 @@ export default function FriendProfile() {
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 rounded-lg bg-orange-bg flex items-center justify-center text-lg font-bold text-orange flex-shrink-0 overflow-hidden">
                       {ev.image ? (
-                        <img src={`http://localhost:4000${ev.image}`} alt="" className="w-full h-full object-cover" />
+                        <img src={assetUrl(ev.image)} alt="" className="w-full h-full object-cover" />
                       ) : (
                         ev.title?.charAt(0)
                       )}

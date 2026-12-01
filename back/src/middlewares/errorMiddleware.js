@@ -9,7 +9,13 @@ export const notFound = (req, res, next) => {
 
 export const errorHandler = (err, req, res, next) => {
   logger.error(err.stack);
-  const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal server error';
+  const isUploadError = err.name === 'MulterError';
+  const statusCode = isUploadError ? 400 : Number(err.statusCode) || 500;
+  const message = isUploadError
+    ? (err.code === 'LIMIT_FILE_SIZE' ? 'Image must be 5 MB or smaller.' : 'Upload failed.')
+    : statusCode >= 500
+      ? 'Internal server error'
+      : (err.message || 'Request failed');
+  if (res.headersSent) return next(err);
   res.status(statusCode).json({ success: false, message });
 };

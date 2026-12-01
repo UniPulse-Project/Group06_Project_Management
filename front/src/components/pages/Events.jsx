@@ -1,6 +1,7 @@
+import { eventCardProps } from '../../utils/eventFlow';
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { eventsAPI, savedEventsAPI, registrationsAPI } from "../../services/api";
+import { eventsAPI, savedEventsAPI, registrationsAPI, assetUrl } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { SkeletonCard } from "../common/Skeleton";
 
@@ -75,7 +76,9 @@ export default function Events() {
       const res = await savedEventsAPI.getAll();
       const events = res.data || [];
       setSavedIds(new Set(events.map((e) => e.id)));
-    } catch {}
+    } catch (err) {
+      console.warn("Could not load saved events:", err.message);
+    }
   };
 
   useEffect(() => {
@@ -90,7 +93,9 @@ export default function Events() {
       const res = await registrationsAPI.getMy();
       const regs = res.data || [];
       setRegisteredIds(new Set(regs.map((r) => r.eventId)));
-    } catch {}
+    } catch (err) {
+      console.warn("Could not load registrations:", err.message);
+    }
   };
 
 
@@ -103,7 +108,9 @@ export default function Events() {
         await savedEventsAPI.save(eventId);
         setSavedIds((prev) => new Set(prev).add(eventId));
       }
-    } catch {}
+    } catch (err) {
+      console.warn("Could not update saved event:", err.message);
+    }
   };
 
   const formatEventDate = (dateStr) => {
@@ -221,11 +228,11 @@ export default function Events() {
                 <div
                   key={event.id}
                   className={`event-card cursor-pointer ${isPopular ? 'border-2 border-orange' : ''}`}
-                  onClick={() => navigate(`/events/${event.id}`)}
+                  {...eventCardProps(navigate, event.id, event.title)}
                 >
                   <div className="event-card-image relative h-48">
                     {event.image ? (
-                      <img src={event.image} alt={event.title} className="w-full h-full object-cover absolute inset-0" />
+                      <img src={assetUrl(event.image)} alt={event.title} className="w-full h-full object-cover absolute inset-0" />
                     ) : (
                       <span className="text-2xl font-bold opacity-30">{event.category}</span>
                     )}

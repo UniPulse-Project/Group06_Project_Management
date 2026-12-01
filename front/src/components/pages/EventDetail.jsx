@@ -1,6 +1,9 @@
-import { useState, useEffect } from "react";
+import ConfirmModal from '../common/ConfirmModal';
+import AttendanceModal from '../common/AttendanceModal';
+import { registrationBlock, canManageAttendance } from '../../utils/eventFlow';
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { eventsAPI, registrationsAPI, savedEventsAPI } from "../../services/api";
+import { eventsAPI, registrationsAPI, savedEventsAPI, assetUrl } from "../../services/api";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
 
@@ -9,6 +12,9 @@ export default function EventDetail() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useToast();
+  const [confirmRegister, setConfirmRegister] = useState(false);
+  const [attendanceOpen, setAttendanceOpen] = useState(false);
+  const registerPending = useRef(false);
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [registering, setRegistering] = useState(false);
@@ -26,7 +32,9 @@ export default function EventDetail() {
     try {
       const res = await savedEventsAPI.check(id);
       setSaved(res.data.saved);
-    } catch {}
+    } catch (err) {
+      console.warn("Could not load saved state:", err.message);
+    }
   };
 
   const checkRegistered = async () => {
@@ -34,7 +42,9 @@ export default function EventDetail() {
     try {
       const res = await registrationsAPI.check(id);
       setRegistered(res.data.registered);
-    } catch {}
+    } catch (err) {
+      console.warn("Could not load registration state:", err.message);
+    }
   };
 
 
@@ -48,7 +58,9 @@ export default function EventDetail() {
         await savedEventsAPI.save(id);
         setSaved(true);
       }
-    } catch {}
+    } catch (err) {
+      console.warn("Could not update saved event:", err.message);
+    }
   };
 
   const fetchEvent = async () => {
@@ -67,14 +79,23 @@ export default function EventDetail() {
       navigate("/login");
       return;
     }
+    if (registerPending.current) return;
+    registerPending.current = true;
     setRegistering(true);
     try {
       await registrationsAPI.register(Number(id));
       setRegistered(true);
       showToast("success", "Successfully registered for this event!");
     } catch (err) {
-      showToast("error", err.response?.data?.message || "Registration failed");
+      try {
+        const current = await registrationsAPI.check(id);
+        setRegistered(current.data.registered);
+        showToast(current.data.registered ? "success" : "error", current.data.registered ? "Your registration is confirmed." : err.response?.data?.message || "Registration could not be confirmed. Please retry.");
+      } catch { showToast("error", "Could not confirm registration. Check your upcoming events before retrying."); }
     } finally {
+      await fetchEvent();
+      registerPending.current = false;
+      setConfirmRegister(false);
       setRegistering(false);
     }
   };
@@ -97,13 +118,17 @@ export default function EventDetail() {
 
   if (loading) return <div className="loading">Loading event...</div>;
   if (!event) return null;
+  const blocked = registrationBlock(event, user);
+  const remaining = Math.max(0, Number(event.maxParticipants) - Number(event.registeredCount || 0));
 
   return (
     <div className="page-container">
+      <ConfirmModal open={confirmRegister} title="Confirm registration" message={`Register for ${event.title} on ${new Date(event.date).toLocaleString()}? ${remaining} places currently available.`} confirmLabel="Confirm registration" danger={false} busy={registering} onConfirm={handleRegister} onCancel={() => setConfirmRegister(false)} />
+      {attendanceOpen && <AttendanceModal key={event.id} event={event} onClose={() => setAttendanceOpen(false)} />}
       <div className="event-detail">
         <div className="event-detail-image">
           {event.image ? (
-            <img src={event.image} alt={event.title} className="w-full h-full object-cover" />
+            <img src={assetUrl(event.image)} alt={event.title} className="w-full h-full object-cover" />
           ) : (
             <span>{event.category} Event</span>
           )}
@@ -147,12 +172,13 @@ export default function EventDetail() {
           <strong>Category:</strong> {event.category}
           {event.maxParticipants && (
             <span className="ml-6">
-              <strong>Max Participants:</strong> {event.maxParticipants}
+              <strong>Registered:</strong> {event.registeredCount || 0} / {event.maxParticipants} - {remaining} places left
             </span>
           )}
         </div>
 
         <div className="event-detail-actions">
+          {canManageAttendance(user, event) && <button className="btn btn-outlined" onClick={() => setAttendanceOpen(true)}>View Attendance</button>}
           {user ? (
             registered ? (
               <span className="badge badge-green" style={{ fontSize: 14, padding: "10px 20px" }}>
@@ -161,10 +187,10 @@ export default function EventDetail() {
             ) : (
               <button
                 className="btn btn-primary"
-                onClick={handleRegister}
-                disabled={registering}
+                onClick={() => setConfirmRegister(true)}
+                disabled={registering || !!blocked}
               >
-                {registering ? "Registering..." : "Register for Event"}
+                {registering ? "Registering..." : blocked || "Register for Event"}
               </button>
             )
           ) : (

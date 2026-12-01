@@ -69,8 +69,9 @@ export default function OrganizerLayout() {
               <rect x="12" y="12" width="5" height="5" rx="1" stroke="currentColor" strokeWidth="2"/>
               <path d="M8 8h4v4H8z" stroke="currentColor" strokeWidth="1.5"/>
             </svg>
-            Event QR Codes
+            Check-in Codes
           </NavLink>
+
 
           <NavLink to="/organizer/settings" className={({ isActive }) => isActive ? "org-nav-item active" : "org-nav-item"}>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
